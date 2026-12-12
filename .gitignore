@@ -50,3 +50,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# capturas de pantalla (npm run capturas)
+/capturas/

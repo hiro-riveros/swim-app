@@ -12,7 +12,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "seed": "./scripts/seed-demo.sh",
-    "test:e2e": "npm run -s seed && playwright test"
+    "test:e2e": "npm run -s seed && playwright test",
+    "capturas": "node scripts/capturas.mts"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",

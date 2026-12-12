@@ -21,6 +21,7 @@ const NAV: Record<Role, [href: string, label: string][]> = {
     ["/instalaciones", "Piscinas"],
     ["/niveles", "Niveles"],
     ["/uso", "Uso de pistas"],
+    ["/clubes", "Clubs"],
   ],
   coach: [
     ["/hoy", "Hoy"],

@@ -38,6 +38,8 @@ export const useClasses = () => {
   });
 };
 
+export type SwimClass = NonNullable<ReturnType<typeof useClasses>["data"]>[number];
+
 export const usePlans = () => {
   const { clubId } = useSession();
   return useQuery({

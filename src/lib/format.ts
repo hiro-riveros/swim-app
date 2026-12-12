@@ -1,4 +1,4 @@
-import type { AttendanceStatus, Role, Stroke } from "@/shared/schemas";
+import type { AttendanceStatus, Role, Stroke, Timezone } from "@/shared/schemas";
 
 export const ROLE_LABEL: Record<Role, string> = { admin: "Administración", coach: "Entrenador/a", swimmer: "Nadador/a" };
 export const STROKE_LABEL: Record<Stroke, string> = {
@@ -12,6 +12,11 @@ export const ATTENDANCE_LABEL: Record<AttendanceStatus, string> = {
   present: "Vino",
   absent: "Faltó",
   excused: "Avisó",
+};
+export const TIMEZONE_LABEL: Record<Timezone, string> = {
+  "America/Santiago": "Chile continental",
+  "America/Punta_Arenas": "Aysén y Magallanes",
+  "Pacific/Easter": "Isla de Pascua",
 };
 export const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 

@@ -7,7 +7,7 @@ import { allow, authAdmin, type ClubEnv } from "../auth";
 import { user } from "../db/auth-schema";
 import { getDb } from "../db/client";
 import { levelChanges, levels, members } from "../db/schema";
-import { badRequest, conflict, notFound, valid } from "../http";
+import { badRequest, conflict, notFound, pgError, valid } from "../http";
 import { today } from "../time";
 
 export const membersRoutes = new Hono<ClubEnv>()
@@ -67,6 +67,38 @@ export const membersRoutes = new Hono<ClubEnv>()
       .returning({ id: members.id });
     if (!row) throw notFound("Miembro");
     return c.json(row);
+  })
+  /**
+   * Borra a una persona con todo su historial, y su cuenta de acceso si no la usa
+   * en otro club. No se puede deshacer.
+   */
+  .delete("/:id", allow("admin"), async (c) => {
+    const db = await getDb();
+    const id = c.req.param("id");
+    if (id === c.get("me").id) throw conflict("No puedes eliminar tu propia ficha");
+    let userId: string | null;
+    try {
+      const [row] = await db
+        .delete(members)
+        .where(and(eq(members.clubId, c.get("club").id), eq(members.id, id)))
+        .returning({ userId: members.userId });
+      if (!row) throw notFound("Miembro");
+      userId = row.userId;
+    } catch (err) {
+      if (pgError(err)?.code !== "23503") throw err;
+      throw conflict("Tiene clases a su cargo, también las pasadas. Desactiva su ficha en vez de eliminarla.");
+    }
+
+    let accountLeft = false;
+    if (userId) {
+      const [other] = await db.select({ id: members.id }).from(members).where(eq(members.userId, userId)).limit(1);
+      if (!other) {
+        const { error } = await authAdmin().deleteUser({ userId });
+        if (error) console.error("No se pudo borrar la cuenta:", error.message);
+        accountLeft = Boolean(error);
+      }
+    }
+    return c.json({ id, accountLeft });
   })
   // Crea la cuenta de acceso de una ficha. La persona fija su clave desde
   // «¿Olvidaste tu clave?», que le envía el enlace por correo.

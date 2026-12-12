@@ -27,6 +27,7 @@ Para parar: Ctrl+C y `aws amplifygen3 local stop`.
 |---|---|
 | `npm test` | Tests de la API contra la base local |
 | `npm run test:e2e` | Recarga la demo y recorre la web con Chrome |
+| `npm run capturas` | Fotografía las pantallas con la demo y las guarda en `capturas/` (fuera de git) |
 | `npm run typecheck`, `npm run lint` | Tipos y estilo |
 | `npm run db:types` | Regenera los tipos tras cambiar el esquema |
 
@@ -58,6 +59,9 @@ Tres reglas que conviene no romper:
 3. **Las horas se guardan como instantes y se calculan en la zona horaria del club,** para que las 19:00 sigan siendo las
    19:00 tras un cambio de hora.
 
+Editar una clase solo cambia las sesiones que aún no empiezan y no tienen lista. Por eso la agenda muestra las pistas
+reservadas por cada sesión (`lane_bookings`) y no las de la clase, que pueden haber cambiado después.
+
 ## Desplegar
 
 ```sh
@@ -69,13 +73,21 @@ aws amplifygen3 deploy --env production
 
 El primer despliegue tiene que ser desde la terminal: crea la base de datos. Cada entorno tiene la suya.
 
-Para dar de alta un club real y su primera persona administradora:
+El primer club real y su administradora se dan de alta desde la terminal. Quien administra un club puede crear los demás
+en la pantalla **Clubs**.
 
 ```sh
 aws amplifygen3 backend user create --env production --email ana@miclub.cl --name "Ana Soto" --email-verified
 aws amplifygen3 db query --env production "with c as (insert into clubs (name) values ('Mi Club') returning id)
   insert into members (club_id, user_id, role, full_name)
   select c.id, u.id, 'admin', u.name from c, auth.\"user\" u where u.email = 'ana@miclub.cl'"
+```
+
+Eliminar un club entero, con todo su historial, también es solo desde la terminal:
+
+```sh
+aws amplifygen3 db query --env production \
+  "begin; set constraints all deferred; delete from clubs where id = '...'; commit;"
 ```
 
 ### Plan gratuito (Basic)
@@ -89,5 +101,6 @@ aws amplifygen3 db query --env production "with c as (insert into clubs (name) v
 ## Antes de usar datos reales
 
 La Ley 21.719 de protección de datos exige consentimiento del apoderado para menores de 14 años. Haz una revisión legal
-antes de cargar personas reales. La app no pide RUT, fecha de nacimiento ni datos de salud: las notas del equipo técnico
+antes de cargar personas reales. Si alguien pide que se borren sus datos, «Eliminar ficha» en Personas quita su historial
+y su cuenta. La app no pide RUT, fecha de nacimiento ni datos de salud: las notas del equipo técnico
 tampoco deberían incluirlos.

@@ -4,13 +4,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/common";
+import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ask, clubApi } from "@/lib/api";
 import { addDays, dayIn, WEEKDAYS } from "@/lib/format";
-import { useLevels, useMembers, usePools } from "@/lib/queries";
+import { type SwimClass, useLevels, useMembers, usePools } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { classInput } from "@/shared/schemas";
@@ -36,27 +37,94 @@ export function NewClassDialog() {
   );
 }
 
+/** Editar una clase. Terminarla o eliminarla queda aparte, al pie. */
+export function EditClassDialog({ swimClass }: { swimClass: SwimClass }) {
+  const [open, setOpen] = useState(false);
+  const { clubId } = useSession();
+  const close = () => setOpen(false);
+  const args = { param: { clubId, id: swimClass.id } };
+  const { name, hasHistory, finished } = swimClass;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="lg" aria-label={`Editar ${name}`}>
+          Editar
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="text-2xl">Editar {name}</DialogTitle>
+          <DialogDescription>
+            Los cambios valen para las sesiones que aún no empiezan. Las anteriores y sus listas no se tocan.
+          </DialogDescription>
+        </DialogHeader>
+        <ClassForm swimClass={swimClass} onDone={close} />
+        {!hasHistory ? (
+          <div className="border-t pt-4">
+            <FormDialog
+              trigger={<Button variant="destructive">Eliminar clase</Button>}
+              title={`¿Eliminar ${name}?`}
+              description="Se borran la clase, sus inscripciones y sus sesiones. No se puede deshacer."
+              submit="Eliminar clase"
+              success="Clase eliminada"
+              destructive
+              onSubmit={async () => {
+                await ask(clubApi.classes[":id"].$delete(args));
+                close();
+              }}
+            />
+          </div>
+        ) : (
+          !finished && (
+            <div className="border-t pt-4">
+              <FormDialog
+                trigger={<Button variant="destructive">Terminar clase</Button>}
+                title={`¿Terminar ${name}?`}
+                description="Se quitan las sesiones que faltan y sus pistas quedan libres. Las listas y los metros ya guardados se conservan."
+                submit="Terminar clase"
+                success="Clase terminada"
+                destructive
+                onSubmit={async () => {
+                  await ask(clubApi.classes[":id"].end.$post(args));
+                  close();
+                }}
+              />
+            </div>
+          )
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const toggle = <T,>(items: T[], item: T) => (items.includes(item) ? items.filter((i) => i !== item) : [...items, item]);
 
-function ClassForm({ onDone }: { onDone: () => void }) {
+function ClassForm({ swimClass: initial, onDone }: { swimClass?: SwimClass; onDone: () => void }) {
   const { clubId, timezone } = useSession();
   const queryClient = useQueryClient();
   const pools = usePools().data ?? [];
   const levels = useLevels().data ?? [];
   const coaches = (useMembers("coach").data ?? []).filter((m) => m.active);
-  const [poolId, setPoolId] = useState("");
-  const [laneIds, setLaneIds] = useState<string[]>([]);
-  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [poolId, setPoolId] = useState(initial?.poolId ?? "");
+  const [laneIds, setLaneIds] = useState<string[]>(initial?.laneIds ?? []);
+  const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? []);
   const [error, setError] = useState<string | null>(null);
   const pool = pools.find((p) => p.id === poolId) ?? pools[0];
   const today = dayIn(new Date(), timezone);
 
-  const create = useMutation({
+  const started = initial !== undefined && initial.startsOn <= today;
+  // Si su entrenador ya no está activo, hay que elegir otro a propósito.
+  const coachId = initial && (coaches.find((c) => c.id === initial.coachId)?.id ?? "");
+
+  const save = useMutation({
     mutationFn: (json: ReturnType<typeof classInput.parse>) =>
-      ask(clubApi.classes.$post({ param: { clubId }, json })),
+      initial
+        ? ask(clubApi.classes[":id"].$put({ param: { clubId, id: initial.id }, json }))
+        : ask(clubApi.classes.$post({ param: { clubId }, json })),
     onSuccess: ({ sessions }) => {
       queryClient.invalidateQueries({ queryKey: ["club", clubId] });
-      toast.success(`Clase creada con ${sessions} ${sessions === 1 ? "sesión" : "sesiones"}`);
+      const total = `${sessions} ${sessions === 1 ? "sesión" : "sesiones"}`;
+      toast.success(initial ? `Clase guardada. Quedan ${total} por delante.` : `Clase creada con ${total}`);
       onDone();
     },
     // El choque se explica dentro del formulario, junto a los datos que hay que cambiar.
@@ -87,14 +155,14 @@ function ClassForm({ onDone }: { onDone: () => void }) {
         });
         if (!parsed.success) return setError(parsed.error.issues[0].message);
         setError(null);
-        create.mutate(parsed.data);
+        save.mutate(parsed.data);
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nombre">{(id) => <Input id={id} name="name" placeholder="Intermedio tarde" required />}</Field>
+        <Field label="Nombre">{(id) => <Input id={id} name="name" placeholder="Intermedio tarde" defaultValue={initial?.name} required />}</Field>
         <Field label="Nivel">
           {(id) => (
-            <NativeSelect id={id} name="levelId" className="w-full">
+            <NativeSelect id={id} name="levelId" className="w-full" defaultValue={initial?.levelId ?? ""}>
               <option value="">Todos los niveles</option>
               {levels.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -106,7 +174,8 @@ function ClassForm({ onDone }: { onDone: () => void }) {
         </Field>
         <Field label="Entrenador/a">
           {(id) => (
-            <NativeSelect id={id} name="coachId" className="w-full">
+            <NativeSelect id={id} name="coachId" className="w-full" defaultValue={coachId} required>
+              {coachId === "" && <option value="">Elige a quien la lleva</option>}
               {coaches.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.fullName}
@@ -115,7 +184,7 @@ function ClassForm({ onDone }: { onDone: () => void }) {
             </NativeSelect>
           )}
         </Field>
-        <Field label="Plazas">{(id) => <Input id={id} name="capacity" type="number" min={1} max={200} defaultValue={10} required />}</Field>
+        <Field label="Plazas">{(id) => <Input id={id} name="capacity" type="number" min={1} max={200} defaultValue={initial?.capacity ?? 10} required />}</Field>
         <Field label="Piscina">
           {(id) => (
             <NativeSelect
@@ -156,20 +225,20 @@ function ClassForm({ onDone }: { onDone: () => void }) {
         ))}
       </Toggles>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Field label="Hora">{(id) => <Input id={id} name="startTime" type="time" defaultValue="18:00" required />}</Field>
+        <Field label="Hora">{(id) => <Input id={id} name="startTime" type="time" defaultValue={initial?.startTime ?? "18:00"} required />}</Field>
         <Field label="Minutos">
-          {(id) => <Input id={id} name="durationMin" type="number" min={15} max={240} step={5} defaultValue={60} required />}
+          {(id) => <Input id={id} name="durationMin" type="number" min={15} max={240} step={5} defaultValue={initial?.durationMin ?? 60} required />}
         </Field>
-        <Field label="Desde">{(id) => <Input id={id} name="startsOn" type="date" defaultValue={today} required />}</Field>
-        <Field label="Hasta">{(id) => <Input id={id} name="endsOn" type="date" defaultValue={addDays(today, 90)} required />}</Field>
+        <Field label="Desde">{(id) => <Input id={id} name="startsOn" type="date" defaultValue={initial?.startsOn ?? today} readOnly={started} required />}</Field>
+        <Field label="Hasta">{(id) => <Input id={id} name="endsOn" type="date" defaultValue={initial?.endsOn ?? addDays(today, 90)} required />}</Field>
       </div>
       {error && (
         <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-destructive">
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="justify-self-end" disabled={create.isPending}>
-        {create.isPending ? "Creando…" : "Crear clase"}
+      <Button type="submit" size="lg" className="justify-self-end" disabled={save.isPending}>
+        {save.isPending ? "Guardando…" : initial ? "Guardar cambios" : "Crear clase"}
       </Button>
     </form>
   );
@@ -177,7 +246,7 @@ function ClassForm({ onDone }: { onDone: () => void }) {
 
 const Toggles = ({ legend, children }: { legend: string; children: React.ReactNode }) => (
   <fieldset>
-    <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
+    <legend className="mb-1.5 text-sm leading-none font-medium">{legend}</legend>
     <div className="flex flex-wrap gap-1.5">{children}</div>
   </fieldset>
 );

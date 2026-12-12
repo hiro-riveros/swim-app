@@ -2,17 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { NewClassDialog } from "@/components/class-form";
-import { LevelTag, Loaded, PageHeader } from "@/components/common";
+import { EditClassDialog, NewClassDialog } from "@/components/class-form";
+import { Empty, LevelTag, Loaded, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ask, clubApi } from "@/lib/api";
 import { list, shortDay, WEEKDAYS } from "@/lib/format";
-import { useClasses, useLevels, useMembers } from "@/lib/queries";
+import { type SwimClass, useClasses, useLevels, useMembers } from "@/lib/queries";
 import { useSession } from "@/lib/session";
-
-type SwimClass = NonNullable<ReturnType<typeof useClasses>["data"]>[number];
 
 export default function ClassesPage() {
   const classes = useClasses();
@@ -25,38 +23,71 @@ export default function ClassesPage() {
         <NewClassDialog />
       </PageHeader>
       <Loaded query={classes} empty="Todavía no hay clases. Crea la primera con «Nueva clase».">
-        {(rows) => (
-          <ul className="grid gap-2">
-            {rows.map((k) => (
-              <li key={k.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-card p-4">
-                <p className="w-16 font-heading text-3xl leading-none font-semibold tabular-nums">{k.startTime}</p>
-                <div className="min-w-56 flex-1">
-                  <p className="text-lg leading-tight font-semibold">
-                    {k.name} <LevelTag level={k.levelName ?? "Todos"} levels={levels} />
-                  </p>
-                  <p className="text-muted-foreground">
-                    {list(k.weekdays.map((d) => WEEKDAYS[d - 1]))}, {k.durationMin} min. {k.poolName},{" "}
-                    {k.lanes.length > 1 ? "pistas" : "pista"} {list(k.lanes)}. {k.coachName}.
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Del {shortDay(k.startsOn)} al {shortDay(k.endsOn)}
-                  </p>
-                </div>
-                <p>
-                  <span className="font-semibold">{k.enrolled}</span> de {k.capacity} plazas
-                </p>
-                <Button variant="outline" size="lg" onClick={() => setOpenId(k.id)}>
-                  Inscripciones
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {(rows) => {
+          const current = rows.filter((k) => !k.finished);
+          const finished = rows.filter((k) => k.finished);
+          return (
+            <>
+              {current.length > 0 ? (
+                <ClassList classes={current} levels={levels} onEnroll={setOpenId} />
+              ) : (
+                <Empty>No hay clases en curso. Crea una con «Nueva clase».</Empty>
+              )}
+              {finished.length > 0 && (
+                <details className="mt-8">
+                  <summary className="mb-3 cursor-pointer text-lg font-medium">Clases terminadas ({finished.length})</summary>
+                  <ClassList classes={finished} levels={levels} />
+                </details>
+              )}
+            </>
+          );
+        }}
       </Loaded>
       <Dialog open={open !== null} onOpenChange={(o) => !o && setOpenId(null)}>
         <DialogContent className="max-h-[92dvh] overflow-y-auto">{open && <Enrollments swimClass={open} />}</DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function ClassList({ classes, levels, onEnroll }: {
+  classes: SwimClass[];
+  levels: { name: string }[] | undefined;
+  onEnroll?: (id: string) => void;
+}) {
+  return (
+    <ul className="grid gap-2">
+      {classes.map((k) => (
+        <li key={k.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-card p-4">
+          <p className="w-16 font-heading text-3xl leading-none font-semibold tabular-nums">{k.startTime}</p>
+          <div className="min-w-56 flex-1">
+            <p className="text-lg leading-tight font-semibold">
+              {k.name} <LevelTag level={k.levelName ?? "Todos"} levels={levels} />
+            </p>
+            <p className="text-muted-foreground">
+              {list(k.weekdays.map((d) => WEEKDAYS[d - 1]))}, {k.durationMin} min. {k.poolName},{" "}
+              {k.lanes.length > 1 ? "pistas" : "pista"} {list(k.lanes)}. {k.coachName}.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Del {shortDay(k.startsOn)} al {shortDay(k.endsOn)}
+            </p>
+          </div>
+          {onEnroll && (
+            <p>
+              <span className="font-semibold">{k.enrolled}</span> de {k.capacity} plazas
+            </p>
+          )}
+          <div className="flex gap-2">
+            {onEnroll && (
+              <Button variant="outline" size="lg" onClick={() => onEnroll(k.id)}>
+                Inscripciones
+              </Button>
+            )}
+            <EditClassDialog swimClass={k} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 

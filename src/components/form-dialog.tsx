@@ -8,14 +8,17 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useSession } from "@/lib/session";
 
 /** Diálogo con un formulario: envía, refresca los datos del club y se cierra. */
-export function FormDialog({ trigger, title, description, submit, success, onSubmit, children }: {
+export function FormDialog({ trigger, title, description, submit, success, destructive, onSubmit, footer, children }: {
   trigger: React.ReactNode;
   title: string;
   description?: string;
   submit: string;
   success: string;
+  destructive?: boolean;
   onSubmit: (form: FormData) => Promise<unknown>;
-  children: React.ReactNode;
+  /** Acciones aparte del formulario, como eliminar. Recibe cómo cerrar el diálogo. */
+  footer?: (close: () => void) => React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const { clubId } = useSession();
   const queryClient = useQueryClient();
@@ -46,10 +49,17 @@ export function FormDialog({ trigger, title, description, submit, success, onSub
           }}
         >
           {children}
-          <Button type="submit" size="lg" className="justify-self-end" disabled={save.isPending}>
+          <Button
+            type="submit"
+            size="lg"
+            variant={destructive ? "destructive" : "default"}
+            className="justify-self-end"
+            disabled={save.isPending}
+          >
             {save.isPending ? "Guardando…" : submit}
           </Button>
         </form>
+        {footer && <div className="border-t pt-4">{footer(() => setOpen(false))}</div>}
       </DialogContent>
     </Dialog>
   );

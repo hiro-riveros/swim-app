@@ -136,3 +136,76 @@ test("una persona nueva recibe su correo, crea su clave y entra", async ({ brows
     for (const user of data.users) await auth.deleteUser({ userId: user.id });
   }
 });
+
+test("la administración corrige clases, piscinas, fichas y clubs", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const admin = await enter(browser, "admin@demo.example");
+  const dialog = (name: string | RegExp) => admin.getByRole("dialog", { name });
+
+  // Cambiar la hora de una clase: se ve en la lista y en la agenda de la semana próxima.
+  await admin.getByRole("link", { name: "Clases" }).click();
+  await admin.getByRole("button", { name: "Editar Intermedio tarde" }).click();
+  const edit = dialog("Editar Intermedio tarde");
+  await expect(edit.getByLabel("Entrenador/a")).toHaveValue(/.+/);
+  await expect(edit.getByRole("button", { name: "Pista 3" })).toHaveAttribute("aria-pressed", "true");
+  await edit.getByLabel("Nombre").fill("Intermedio noche");
+  await edit.getByLabel("Hora").fill("19:30");
+  await edit.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(admin.getByText(/Clase guardada\. Quedan \d+ sesiones por delante/)).toBeVisible();
+  await expect(admin.getByRole("listitem").filter({ hasText: "Intermedio noche" })).toContainText("19:30");
+  await admin.getByRole("link", { name: "Agenda" }).click();
+  await admin.getByRole("button", { name: "Semana siguiente" }).click();
+  await admin.getByRole("button", { name: /^lunes/ }).click();
+  await expect(admin.getByRole("button", { name: /^Intermedio noche, 19:30, pistas 3 y 4/ })).toBeVisible();
+
+  // Terminar una clase con historial: pasa a «terminadas».
+  await admin.getByRole("link", { name: "Clases" }).click();
+  await admin.getByRole("button", { name: "Editar Avanzado" }).click();
+  await admin.getByRole("button", { name: "Terminar clase" }).click();
+  await dialog("¿Terminar Avanzado?").getByRole("button", { name: "Terminar clase" }).click();
+  await expect(admin.getByText("Clases terminadas (1)")).toBeVisible();
+  await expect(admin.getByRole("dialog")).toHaveCount(0);
+
+  // Una piscina con clases no pierde las pistas que usan.
+  await admin.getByRole("link", { name: "Piscinas" }).click();
+  await admin.getByRole("button", { name: "Editar Piscina Temperada" }).click();
+  await dialog("Editar Piscina Temperada").getByLabel("Cantidad de pistas").fill("3");
+  await dialog("Editar Piscina Temperada").getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(admin.getByText("«Intermedio noche» usa la pista 4: cámbiala de pista primero")).toBeVisible();
+  await dialog("Editar Piscina Temperada").getByLabel("Cantidad de pistas").fill("6");
+  await dialog("Editar Piscina Temperada").getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(admin.getByText("25 m, 6 pistas")).toBeVisible();
+
+  // Corregir un nombre y eliminar la ficha, escribiendo el nombre para confirmar.
+  await admin.getByRole("link", { name: "Personas" }).click();
+  await admin.getByRole("button", { name: "Editar a Tomás Araya" }).click();
+  await dialog("Editar a Tomás Araya").getByLabel("Nombre y apellido").fill("Tomás Araya Pérez");
+  await dialog("Editar a Tomás Araya").getByRole("button", { name: "Guardar cambios" }).click();
+  await admin.getByRole("button", { name: "Editar a Tomás Araya Pérez" }).click();
+  await admin.getByRole("button", { name: "Eliminar ficha" }).click();
+  const confirm = dialog("¿Eliminar a Tomás Araya Pérez?");
+  await confirm.getByRole("textbox").fill("Tomás");
+  await confirm.getByRole("button", { name: "Eliminar para siempre" }).click();
+  await expect(admin.getByText("Escribe «Tomás Araya Pérez» para confirmar")).toBeVisible();
+  await confirm.getByRole("textbox").fill("Tomás Araya Pérez");
+  await confirm.getByRole("button", { name: "Eliminar para siempre" }).click();
+  await expect(admin.getByText("Ficha eliminada")).toBeVisible();
+  await expect(admin.getByRole("link", { name: "Tomás Araya Pérez" })).toHaveCount(0);
+
+  // Un club nuevo empieza vacío, y se puede volver al anterior.
+  test.skip(Boolean(process.env.E2E_URL), "Solo en local: el club de prueba se borra por la terminal");
+  const name = `Club de prueba ${Date.now()}`;
+  try {
+    await admin.getByRole("link", { name: "Clubs" }).click();
+    await admin.getByRole("button", { name: "Nuevo club" }).click();
+    await dialog("Nuevo club").getByLabel("Nombre").fill(name);
+    await dialog("Nuevo club").getByRole("button", { name: "Crear club" }).click();
+    await expect(admin.getByText("Todavía no hay piscinas.")).toBeVisible();
+    await expect(admin.getByLabel("Club", { exact: true }).locator("option:checked")).toHaveText(name);
+    await admin.getByRole("link", { name: "Clubs" }).click();
+    await admin.getByRole("button", { name: "Entrar en Club Natación Demo" }).click();
+    await expect(admin.getByRole("heading", { name: "Piscina Olímpica" })).toBeVisible();
+  } finally {
+    execFileSync("aws", ["amplifygen3", "local", "db", "query", `delete from clubs where name = '${name}'`]);
+  }
+});

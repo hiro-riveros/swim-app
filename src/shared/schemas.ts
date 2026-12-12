@@ -12,6 +12,10 @@ const id = z.guid("Identificador no válido");
 const date = z.iso.date("Fecha no válida");
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora no válida (HH:MM)");
 
+export const TIMEZONES = ["America/Santiago", "America/Punta_Arenas", "Pacific/Easter"] as const;
+export const clubInput = z.object({ name, timezone: z.enum(TIMEZONES) });
+export const clubPatch = z.object({ name });
+
 export const memberInput = z.object({
   fullName: name,
   role: z.enum(ROLES),
@@ -128,6 +132,7 @@ export const planAssignInput = z.object({
   startsOn: date,
 });
 
+export type Timezone = (typeof TIMEZONES)[number];
 export type Role = (typeof ROLES)[number];
 export type Stroke = (typeof STROKES)[number];
 export type AttendanceStatus = (typeof ATTENDANCE)[number];

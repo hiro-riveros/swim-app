@@ -45,13 +45,18 @@ async function listSessions(db: Db, club: ClubEnv["Variables"]["club"], filter: 
            (select count(*)::int from attendance a where a.session_id = s.id) as recorded
     from class_sessions s
     join classes k on k.id = s.class_id
-    join pools p on p.id = k.pool_id
     join members co on co.id = s.coach_id
     left join levels lv on lv.id = k.level_id
+    -- Las pistas que ocupó esa sesión, aunque la clase haya cambiado después. Una
+    -- cancelada no ocupa ninguna: se muestran las de la clase.
     cross join lateral (
-      select json_agg(la.id order by la.number) as ids, json_agg(la.number order by la.number) as numbers
-      from class_lanes cl join lanes la on la.id = cl.lane_id where cl.class_id = k.id
+      select la.pool_id, json_agg(la.id order by la.number) as ids, json_agg(la.number order by la.number) as numbers
+      from lanes la
+      where la.id in (select b.lane_id from lane_bookings b where b.session_id = s.id)
+         or (s.status = 'cancelled' and la.id in (select cl.lane_id from class_lanes cl where cl.class_id = k.id))
+      group by la.pool_id
     ) l
+    join pools p on p.id = l.pool_id
     where s.club_id = ${club.id} and ${filter}
     order by s.starts_at, p.name, k.name`);
   return rows;

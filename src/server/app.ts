@@ -1,11 +1,13 @@
 import { asc, eq, and, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
-import { type ClubEnv, requireClub, requireUser, type UserEnv } from "./auth";
+import { clubPatch } from "@/shared/schemas";
+import { allow, type ClubEnv, requireClub, requireUser, type UserEnv } from "./auth";
 import { getDb } from "./db/client";
 import { clubs, members } from "./db/schema";
-import { onError } from "./http";
+import { onError, valid } from "./http";
 import { classesRoutes } from "./modules/classes";
+import { clubsRoutes } from "./modules/clubs";
 import { levelsRoutes } from "./modules/levels";
 import { membersRoutes } from "./modules/members";
 import { plansRoutes } from "./modules/plans";
@@ -17,6 +19,12 @@ import { sessionsRoutes } from "./modules/sessions";
 const clubRoutes = new Hono<ClubEnv>()
   .use(requireUser)
   .use(requireClub)
+  .patch("/", allow("admin"), valid("json", clubPatch), async (c) => {
+    const db = await getDb();
+    const { id } = c.get("club");
+    await db.update(clubs).set(c.req.valid("json")).where(eq(clubs.id, id));
+    return c.json({ id });
+  })
   .route("/levels", levelsRoutes)
   .route("/members", membersRoutes)
   .route("/members", progressRoutes)
@@ -55,6 +63,7 @@ export const app = new Hono()
     return c.json({ ok: true });
   })
   .route("/me", meRoutes)
+  .route("/clubs", clubsRoutes)
   .route("/clubs/:clubId", clubRoutes);
 
 app.onError(onError);

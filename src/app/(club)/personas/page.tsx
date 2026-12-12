@@ -44,7 +44,7 @@ export default function PeoplePage() {
           type="search"
           aria-label="Buscar por nombre"
           placeholder="Buscar por nombre"
-          className="h-9 max-w-64 bg-card"
+          className="max-w-64 bg-card"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -93,7 +93,8 @@ export default function PeoplePage() {
                         <TableCell>{m.email ?? (m.active ? <NewAccount id={m.id} name={m.fullName} /> : "Sin cuenta")}</TableCell>
                       )}
                       {isAdmin && (
-                        <TableCell className="pr-4 text-right">
+                        <TableCell className="pr-4 text-right whitespace-nowrap">
+                          <EditMember id={m.id} name={m.fullName} isSelf={m.id === memberId} />
                           {m.id !== memberId && (
                             <Button
                               variant="ghost"
@@ -165,6 +166,54 @@ function NewMember() {
           )}
         </Field>
       )}
+    </FormDialog>
+  );
+}
+
+function EditMember({ id, name, isSelf }: { id: string; name: string; isSelf: boolean }) {
+  const { clubId } = useSession();
+  const param = { clubId, id };
+  return (
+    <FormDialog
+      trigger={
+        <Button variant="ghost" size="sm" aria-label={`Editar a ${name}`}>
+          Editar
+        </Button>
+      }
+      title={`Editar a ${name}`}
+      submit="Guardar cambios"
+      success="Ficha guardada"
+      onSubmit={(form) =>
+        ask(clubApi.members[":id"].$patch({ param, json: { fullName: String(form.get("fullName")) } }))
+      }
+      footer={
+        isSelf
+          ? undefined
+          : (close) => (
+              <FormDialog
+                trigger={<Button variant="destructive">Eliminar ficha</Button>}
+                title={`¿Eliminar a ${name}?`}
+                description="Se borran para siempre su ficha, asistencias, tiempos, objetivos y cuenta de acceso. Si solo deja el club, desactiva su ficha: conserva el historial."
+                submit="Eliminar para siempre"
+                success="Ficha eliminada"
+                destructive
+                onSubmit={async (form) => {
+                  if (String(form.get("confirm")).trim() !== name) throw new Error(`Escribe «${name}» para confirmar`);
+                  const { accountLeft } = await ask(clubApi.members[":id"].$delete({ param }));
+                  close();
+                  if (accountLeft) toast.warning("Su cuenta de acceso no se pudo borrar. Ya no entra en ningún club.");
+                }}
+              >
+                <Field label={`Para confirmar, escribe «${name}»`}>
+                  {(fid) => <Input id={fid} name="confirm" required autoComplete="off" />}
+                </Field>
+              </FormDialog>
+            )
+      }
+    >
+      <Field label="Nombre y apellido">
+        {(fid) => <Input id={fid} name="fullName" defaultValue={name} required maxLength={120} />}
+      </Field>
     </FormDialog>
   );
 }

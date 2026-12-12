@@ -21,6 +21,7 @@ afterAll(cleanup);
 
 // Todas las rutas de la API con los identificadores del club B.
 const routes = (): [string, string, unknown?][] => [
+  ["PATCH", "", { name: "X" }],
   ["GET", "/levels"],
   ["POST", "/levels", { name: "X" }],
   ["POST", `/levels/${b.level.id}/skills`, { name: "X" }],
@@ -28,6 +29,7 @@ const routes = (): [string, string, unknown?][] => [
   ["GET", "/members"],
   ["POST", "/members", { fullName: "X", role: "swimmer" }],
   ["PATCH", `/members/${b.swimmer.id}`, { fullName: "X" }],
+  ["DELETE", `/members/${b.swimmer.id}`],
   ["POST", `/members/${b.swimmer.id}/account`, { email: "x@test.example" }],
   ["POST", `/members/${b.swimmer.id}/level`, { levelId: b.level.id }],
   ["GET", `/members/${b.swimmer.id}/progress`],
@@ -40,8 +42,13 @@ const routes = (): [string, string, unknown?][] => [
   ["PUT", `/members/${b.swimmer.id}/skills/${randomUUID()}`, { achieved: true }],
   ["GET", "/pools"],
   ["POST", "/pools", { name: "X", lengthM: 25, opensAt: "08:00", closesAt: "20:00", laneCount: 1 }],
+  ["PUT", `/pools/${b.pool.id}`, { name: "X", lengthM: 25, opensAt: "07:00", closesAt: "22:00", laneCount: 4 }],
+  ["DELETE", `/pools/${b.pool.id}`],
   ["GET", "/classes"],
   ["POST", "/classes", b.classBody({ weekdays: [2] })],
+  ["PUT", `/classes/${classB}`, b.classBody({ name: "X" })],
+  ["POST", `/classes/${classB}/end`],
+  ["DELETE", `/classes/${classB}`],
   ["GET", `/classes/${classB}/enrollments`],
   ["POST", `/classes/${classB}/enrollments`, { memberId: b.swimmer.id }],
   ["DELETE", `/classes/${classB}/enrollments/${b.swimmer.id}`],
@@ -78,8 +85,13 @@ describe("aislamiento entre clubs", () => {
       if (method === "GET" && path.endsWith("/enrollments")) expect(res.body).toEqual([]);
       else expect([method, path, res.status >= 400 && res.status < 500]).toEqual([method, path, true]);
     }
+    // Y el club B sigue como estaba.
     const people = (await b.admin.call("GET", "/members")).body as { fullName: string }[];
-    expect(people.map((p) => p.fullName)).not.toContain("X");
+    expect(people).toHaveLength(3);
+    for (const path of ["/members", "/pools", "/classes"]) {
+      expect(JSON.stringify((await b.admin.call("GET", path)).body)).not.toContain('"X"');
+    }
+    expect((await b.admin.call("GET", "/classes")).body).toHaveLength(1);
   });
 
   it("no mezcla pistas, entrenador o nivel de otro club en una clase", async () => {
@@ -113,6 +125,13 @@ describe("roles", () => {
       ["PATCH", `/members/${b.coach.id}`, { active: false }],
       ["POST", "/pools", { name: "X", lengthM: 25, opensAt: "08:00", closesAt: "20:00", laneCount: 1 }],
       ["POST", "/classes", b.classBody({ weekdays: [2] })],
+      ["PATCH", "", { name: "X" }],
+      ["DELETE", `/members/${b.swimmer.id}`],
+      ["PUT", `/pools/${b.pool.id}`, { name: "X", lengthM: 25, opensAt: "07:00", closesAt: "22:00", laneCount: 4 }],
+      ["DELETE", `/pools/${b.pool.id}`],
+      ["PUT", `/classes/${classB}`, b.classBody()],
+      ["POST", `/classes/${classB}/end`],
+      ["DELETE", `/classes/${classB}`],
       ["POST", `/classes/${classB}/enrollments`, { memberId: b.swimmer.id }],
       ["POST", `/sessions/${sessionB}/cancel`],
       ["GET", "/reports/lane-usage?from=2027-01-04&to=2027-01-04"],
