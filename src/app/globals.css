@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Solo tema claro: la app se usa al sol, al borde de la piscina. */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-barlow);
+  --font-heading: var(--font-barlow-condensed);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--primary);
+  --color-rope: var(--rope);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
+:root {
+  color-scheme: light;
+  --background: #f1f6f8;
+  --card: #ffffff;
+  --foreground: #0b2a3a;
+  --muted: #e4eef2;
+  --muted-foreground: #4b6675;
+  --border: #d3e0e6;
+  --input: #a9bfc9;
+  --primary: #0b6496;
+  --primary-foreground: #ffffff;
+  --destructive: #b3261e;
+  --rope: #d9431f; /* corchera: hora actual y avisos */
+  --ok: #14713f;
+  --warn: #8a5300;
+
+  /* Niveles como profundidad del agua: más avanzado, más hondo. */
+  --depth-1: #bfe2ee;
+  --depth-2: #7fc0da;
+  --depth-3: #3f97c0;
+  --depth-4: #14628f;
+  --depth-5: #0b3d5c;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-semibold text-balance;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
