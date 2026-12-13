@@ -24,7 +24,11 @@ const routes = (): [string, string, unknown?][] => [
   ["PATCH", "", { name: "X" }],
   ["GET", "/levels"],
   ["POST", "/levels", { name: "X" }],
+  ["PUT", "/levels/order", { ids: [b.level.id] }],
+  ["PATCH", `/levels/${b.level.id}`, { name: "X" }],
+  ["DELETE", `/levels/${b.level.id}`],
   ["POST", `/levels/${b.level.id}/skills`, { name: "X" }],
+  ["PATCH", `/levels/skills/${randomUUID()}`, { name: "X" }],
   ["DELETE", `/levels/skills/${randomUUID()}`],
   ["GET", "/members"],
   ["POST", "/members", { fullName: "X", role: "swimmer" }],
@@ -59,6 +63,10 @@ const routes = (): [string, string, unknown?][] => [
   ["PUT", `/sessions/${sessionB}/attendance`, { entries: [{ memberId: b.swimmer.id, status: "absent" }] }],
   ["GET", "/plans"],
   ["POST", "/plans", plan],
+  ["PUT", `/plans/${planB}`, { ...plan, name: "X" }],
+  ["PATCH", `/plans/${planB}`, { archived: true }],
+  ["DELETE", `/plans/${planB}/assignments/${b.swimmer.id}`],
+  ["DELETE", `/plans/${planB}`],
   ["POST", `/plans/${planB}/assignments`, { memberIds: [b.swimmer.id], startsOn: "2026-12-01" }],
   ["GET", "/reports/lane-usage?from=2027-01-04&to=2027-01-04"],
 ];
@@ -88,10 +96,13 @@ describe("aislamiento entre clubs", () => {
     // Y el club B sigue como estaba.
     const people = (await b.admin.call("GET", "/members")).body as { fullName: string }[];
     expect(people).toHaveLength(3);
-    for (const path of ["/members", "/pools", "/classes"]) {
+    for (const path of ["/members", "/pools", "/classes", "/levels", "/plans"]) {
       expect(JSON.stringify((await b.admin.call("GET", path)).body)).not.toContain('"X"');
     }
-    expect((await b.admin.call("GET", "/classes")).body).toHaveLength(1);
+    for (const path of ["/classes", "/levels", "/plans"]) {
+      expect((await b.admin.call("GET", path)).body).toHaveLength(1);
+    }
+    expect((await b.admin.call("GET", "/plans")).body[0].archived).toBe(false);
   });
 
   it("no mezcla pistas, entrenador o nivel de otro club en una clase", async () => {
@@ -126,6 +137,10 @@ describe("roles", () => {
       ["POST", "/pools", { name: "X", lengthM: 25, opensAt: "08:00", closesAt: "20:00", laneCount: 1 }],
       ["POST", "/classes", b.classBody({ weekdays: [2] })],
       ["PATCH", "", { name: "X" }],
+      ["PUT", "/levels/order", { ids: [b.level.id] }],
+      ["PATCH", `/levels/${b.level.id}`, { name: "X" }],
+      ["DELETE", `/levels/${b.level.id}`],
+      ["PATCH", `/levels/skills/${randomUUID()}`, { name: "X" }],
       ["DELETE", `/members/${b.swimmer.id}`],
       ["PUT", `/pools/${b.pool.id}`, { name: "X", lengthM: 25, opensAt: "07:00", closesAt: "22:00", laneCount: 4 }],
       ["DELETE", `/pools/${b.pool.id}`],

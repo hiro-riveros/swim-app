@@ -30,14 +30,19 @@ export default function AgendaPage() {
   return (
     <>
       <PageHeader title="Agenda de pistas" note={longDay(day)}>
+        {day !== today && (
+          <Button variant="outline" size="lg" onClick={() => setDay(today)}>
+            Hoy
+          </Button>
+        )}
         {role === "admin" && <NewClassDialog />}
       </PageHeader>
 
-      <div className="mb-4 flex items-stretch gap-1.5">
-        <Button variant="outline" className="h-auto" aria-label="Semana anterior" onClick={() => setDay(addDays(day, -7))}>
+      <div className="mb-4 flex items-stretch gap-1 sm:gap-1.5">
+        <Button variant="outline" className="h-auto px-1 sm:px-2.5" aria-label="Semana anterior" onClick={() => setDay(addDays(day, -7))}>
           <ChevronLeft />
         </Button>
-        <ol className="grid flex-1 grid-cols-7 gap-1.5">
+        <ol className="grid flex-1 grid-cols-7 gap-1 sm:gap-1.5">
           {WEEKDAYS.map((name, i) => {
             const date = addDays(monday, i);
             const count = agenda.data?.filter((s) => dayIn(s.startsAt, timezone) === date && s.status === "scheduled").length;
@@ -49,7 +54,7 @@ export default function AgendaPage() {
                   aria-current={date === day ? "date" : undefined}
                   aria-label={`${longDay(date)}, ${count ?? 0} clases`}
                   className={cn(
-                    "w-full rounded-lg border bg-card px-1 py-1.5 text-center hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                    "w-full rounded-lg border bg-card py-1.5 text-center hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                     date === day && "border-primary bg-primary text-primary-foreground",
                   )}
                 >
@@ -64,14 +69,9 @@ export default function AgendaPage() {
             );
           })}
         </ol>
-        <Button variant="outline" className="h-auto" aria-label="Semana siguiente" onClick={() => setDay(addDays(day, 7))}>
+        <Button variant="outline" className="h-auto px-1 sm:px-2.5" aria-label="Semana siguiente" onClick={() => setDay(addDays(day, 7))}>
           <ChevronRight />
         </Button>
-        {day !== today && (
-          <Button variant="outline" className="h-auto" onClick={() => setDay(today)}>
-            Hoy
-          </Button>
-        )}
       </div>
 
       <Loaded query={pools} empty="Todavía no hay piscinas. Crea la primera en la sección Piscinas.">

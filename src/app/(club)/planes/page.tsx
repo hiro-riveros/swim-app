@@ -1,14 +1,16 @@
 "use client";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { Field, LevelTag, Loaded, PageHeader } from "@/components/common";
+import { toast } from "sonner";
+import { Empty, Field, LevelTag, Loaded, PageHeader } from "@/components/common";
 import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ask, clubApi } from "@/lib/api";
-import { dayIn, list, meters } from "@/lib/format";
+import { dayIn, meters } from "@/lib/format";
 import { useLevels, useMembers, usePlans } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import { planInput } from "@/shared/schemas";
@@ -16,55 +18,200 @@ import { planInput } from "@/shared/schemas";
 type Plan = NonNullable<ReturnType<typeof usePlans>["data"]>[number];
 
 export default function PlansPage() {
+  const { clubId } = useSession();
   const plans = usePlans();
-  const levels = useLevels().data;
   return (
     <>
       <PageHeader title="Planes de entrenamiento" note="Cada nadador sigue un plan a la vez">
-        <NewPlan />
+        <FormDialog
+          trigger={<Button size="lg">Nuevo plan</Button>}
+          title="Nuevo plan"
+          submit="Crear plan"
+          success="Plan creado"
+          onSubmit={(form) => ask(clubApi.plans.$post({ param: { clubId }, json: readPlan(form) }))}
+        >
+          <PlanFields />
+        </FormDialog>
       </PageHeader>
       <Loaded query={plans} empty="Todavía no hay planes. Crea el primero con «Nuevo plan».">
-        {(rows) => (
-          <ul className="grid items-start gap-4 lg:grid-cols-2">
-            {rows.map((p) => (
-              <li key={p.id} className="rounded-xl border bg-card p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-2xl leading-tight">{p.name}</h2>
-                    <LevelTag level={p.levelName ?? "Todos"} levels={levels} />
-                  </div>
-                  <AssignPlan plan={p} />
-                </div>
-                {p.goal && <p className="mt-3">{p.goal}</p>}
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {p.weeks} {p.weeks === 1 ? "semana" : "semanas"}, {p.workouts.length} entrenamientos,{" "}
-                  {meters(p.workouts.reduce((sum, w) => sum + w.distanceM, 0))} en total
-                </p>
-                <p className="mt-3 text-sm">
-                  {p.assigned.length ? `Lo siguen: ${list(p.assigned.map((a) => a.fullName))}` : "Nadie lo sigue todavía."}
-                </p>
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-sm font-medium text-primary">Ver entrenamientos</summary>
-                  <ul className="mt-2 divide-y">
-                    {p.workouts.map((w) => (
-                      <li key={w.id} className="py-2">
-                        <span className="text-sm text-muted-foreground">
-                          Semana {w.week}, día {w.day}
-                        </span>
-                        <span className="block">
-                          {w.title}, {meters(w.distanceM)}
-                        </span>
-                        {w.description && <span className="block text-sm text-muted-foreground">{w.description}</span>}
-                      </li>
-                    ))}
-                  </ul>
+        {(rows) => {
+          const current = rows.filter((p) => !p.archived);
+          const archived = rows.filter((p) => p.archived);
+          return (
+            <>
+              {current.length > 0 ? <PlanList plans={current} /> : <Empty>No hay planes en uso. Crea uno con «Nuevo plan».</Empty>}
+              {archived.length > 0 && (
+                <details className="mt-8">
+                  <summary className="mb-3 cursor-pointer text-lg font-medium">Planes archivados ({archived.length})</summary>
+                  <PlanList plans={archived} />
                 </details>
-              </li>
-            ))}
-          </ul>
-        )}
+              )}
+            </>
+          );
+        }}
       </Loaded>
     </>
+  );
+}
+
+function PlanList({ plans }: { plans: Plan[] }) {
+  const levels = useLevels().data;
+  return (
+    <ul className="grid items-start gap-4 lg:grid-cols-2">
+      {plans.map((p) => (
+        <li key={p.id} className="rounded-xl border bg-card p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-2xl leading-tight">{p.name}</h2>
+              <LevelTag level={p.levelName ?? "Todos"} levels={levels} />
+            </div>
+            {p.archived ? (
+              <RestorePlan plan={p} />
+            ) : (
+              <div className="flex gap-2">
+                <AssignPlan plan={p} />
+                <EditPlan plan={p} />
+              </div>
+            )}
+          </div>
+          {p.goal && <p className="mt-3">{p.goal}</p>}
+          <p className="mt-1 text-sm text-muted-foreground">
+            {p.weeks} {p.weeks === 1 ? "semana" : "semanas"}, {p.workouts.length}{" "}
+            {p.workouts.length === 1 ? "entrenamiento" : "entrenamientos"},{" "}
+            {meters(p.workouts.reduce((sum, w) => sum + w.distanceM, 0))} en total
+          </p>
+          {!p.archived && <Followers plan={p} />}
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-medium text-primary">Ver entrenamientos</summary>
+            <ul className="mt-2 divide-y">
+              {p.workouts.map((w) => (
+                <li key={w.id} className="py-2">
+                  <span className="text-sm text-muted-foreground">
+                    Semana {w.week}, día {w.day}
+                  </span>
+                  <span className="block">
+                    {w.title}, {meters(w.distanceM)}
+                  </span>
+                  {w.description && <span className="block text-sm text-muted-foreground">{w.description}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Followers({ plan }: { plan: Plan }) {
+  const { clubId } = useSession();
+  if (plan.assigned.length === 0) return <p className="mt-3 text-sm">Nadie lo sigue todavía.</p>;
+  return (
+    <div className="mt-3">
+      <p className="text-sm">Lo siguen:</p>
+      <ul className="mt-1.5 flex flex-wrap gap-1.5">
+        {plan.assigned.map((a) => (
+          <li key={a.memberId} className="flex items-center rounded-lg border pl-2.5 text-sm">
+            {a.fullName}
+            <FormDialog
+              trigger={
+                <Button variant="ghost" size="icon-sm" aria-label={`Quitar el plan a ${a.fullName}`}>
+                  <X />
+                </Button>
+              }
+              title={`¿Quitar el plan a ${a.fullName}?`}
+              description="Deja de seguirlo desde hoy. Lo que ya entrenó se conserva."
+              submit="Quitar plan"
+              success="Plan quitado"
+              destructive
+              onSubmit={() =>
+                ask(
+                  clubApi.plans[":id"].assignments[":memberId"].$delete({
+                    param: { clubId, id: plan.id, memberId: a.memberId },
+                  }),
+                )
+              }
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function EditPlan({ plan }: { plan: Plan }) {
+  const { clubId } = useSession();
+  const param = { clubId, id: plan.id };
+  const hasHistory = plan.workouts.some((w) => w.doneBy > 0);
+  const followers = plan.assigned.length;
+  const leaves = followers === 1 ? "Su nadador se queda sin plan. " : followers ? `Sus ${followers} nadadores se quedan sin plan. ` : "";
+  return (
+    <FormDialog
+      trigger={
+        <Button variant="outline" size="lg" aria-label={`Editar ${plan.name}`}>
+          Editar
+        </Button>
+      }
+      title={`Editar «${plan.name}»`}
+      description="Quienes lo siguen ven los cambios al momento. Un entrenamiento ya hecho se puede corregir, pero no quitar."
+      submit="Guardar cambios"
+      success="Plan guardado"
+      onSubmit={(form) => ask(clubApi.plans[":id"].$put({ param, json: readPlan(form) }))}
+      footer={(close) =>
+        hasHistory ? (
+          <FormDialog
+            trigger={<Button variant="destructive">Archivar plan</Button>}
+            title={`¿Archivar «${plan.name}»?`}
+            description={`${leaves}Se conserva lo que cada uno entrenó, y puedes recuperar el plan más adelante.`}
+            submit="Archivar plan"
+            success="Plan archivado"
+            destructive
+            onSubmit={async () => {
+              await ask(clubApi.plans[":id"].$patch({ param, json: { archived: true } }));
+              close();
+            }}
+          />
+        ) : (
+          <FormDialog
+            trigger={<Button variant="destructive">Eliminar plan</Button>}
+            title={`¿Eliminar «${plan.name}»?`}
+            description={`${leaves}No se puede deshacer.`}
+            submit="Eliminar plan"
+            success="Plan eliminado"
+            destructive
+            onSubmit={async () => {
+              await ask(clubApi.plans[":id"].$delete({ param }));
+              close();
+            }}
+          />
+        )
+      }
+    >
+      <PlanFields plan={plan} />
+    </FormDialog>
+  );
+}
+
+function RestorePlan({ plan }: { plan: Plan }) {
+  const { clubId } = useSession();
+  const queryClient = useQueryClient();
+  const restore = useMutation({
+    mutationFn: () => ask(clubApi.plans[":id"].$patch({ param: { clubId, id: plan.id }, json: { archived: false } })),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["club", clubId, "plans"] });
+      toast.success("Plan recuperado. Ya puedes asignarlo.");
+    },
+  });
+  return (
+    <Button
+      variant="outline"
+      size="lg"
+      aria-label={`Recuperar ${plan.name}`}
+      disabled={restore.isPending}
+      onClick={() => restore.mutate()}
+    >
+      Recuperar
+    </Button>
   );
 }
 
@@ -119,49 +266,49 @@ function AssignPlan({ plan }: { plan: Plan }) {
   );
 }
 
-const emptyRow = (key: number, week = 1, day = 1) => ({ key, week, day });
+type Row = { key: number; week: number; day: number; workout?: Plan["workouts"][number] };
 
-function NewPlan() {
-  const { clubId } = useSession();
+/** Lee el plan del formulario. Cada fila lleva su clave en un campo oculto. */
+function readPlan(form: FormData) {
+  const parsed = planInput.safeParse({
+    name: form.get("name"),
+    levelId: form.get("levelId") || null,
+    goal: form.get("goal") || null,
+    workouts: form.getAll("row").map((key) => ({
+      id: form.get(`id-${key}`) ?? undefined,
+      week: Number(form.get(`week-${key}`)),
+      day: Number(form.get(`day-${key}`)),
+      title: form.get(`title-${key}`),
+      distanceM: Number(form.get(`distance-${key}`)),
+      description: form.get(`description-${key}`) || null,
+    })),
+  });
+  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+  return parsed.data;
+}
+
+function PlanFields({ plan }: { plan?: Plan }) {
   const levels = useLevels().data ?? [];
-  const [rows, setRows] = useState([emptyRow(0)]);
+  const [rows, setRows] = useState<Row[]>(
+    () => plan?.workouts.map((workout, key) => ({ key, week: workout.week, day: workout.day, workout })) ?? [{ key: 0, week: 1, day: 1 }],
+  );
   const addRow = () =>
     setRows((all) => {
       const last = all.at(-1);
       // Propone el siguiente entrenamiento: dos días después o la semana siguiente.
-      const next = !last ? [1, 1] : last.day + 2 <= 5 ? [last.week, last.day + 2] : [last.week + 1, 1];
-      return [...all, emptyRow((last?.key ?? 0) + 1, next[0], next[1])];
+      const [week, day] = !last ? [1, 1] : last.day + 2 <= 5 ? [last.week, last.day + 2] : [last.week + 1, 1];
+      return [...all, { key: (last?.key ?? 0) + 1, week, day }];
     });
 
   return (
-    <FormDialog
-      trigger={<Button size="lg">Nuevo plan</Button>}
-      title="Nuevo plan"
-      submit="Crear plan"
-      success="Plan creado"
-      onSubmit={async (form) => {
-        const parsed = planInput.safeParse({
-          name: form.get("name"),
-          levelId: form.get("levelId") || null,
-          goal: form.get("goal") || null,
-          workouts: rows.map(({ key }) => ({
-            week: Number(form.get(`week-${key}`)),
-            day: Number(form.get(`day-${key}`)),
-            title: form.get(`title-${key}`),
-            distanceM: Number(form.get(`distance-${key}`)),
-            description: form.get(`description-${key}`) || null,
-          })),
-        });
-        if (!parsed.success) throw new Error(parsed.error.issues[0].message);
-        await ask(clubApi.plans.$post({ param: { clubId }, json: parsed.data }));
-        setRows([emptyRow(0)]);
-      }}
-    >
-      <Field label="Nombre">{(id) => <Input id={id} name="name" required maxLength={120} placeholder="Base de resistencia" />}</Field>
+    <>
+      <Field label="Nombre">
+        {(id) => <Input id={id} name="name" defaultValue={plan?.name} required maxLength={120} placeholder="Base de resistencia" />}
+      </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nivel">
           {(id) => (
-            <NativeSelect id={id} name="levelId" className="w-full">
+            <NativeSelect id={id} name="levelId" className="w-full" defaultValue={plan?.levelId ?? ""}>
               <option value="">Todos los niveles</option>
               {levels.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -171,36 +318,65 @@ function NewPlan() {
             </NativeSelect>
           )}
         </Field>
-        <Field label="Objetivo">{(id) => <Input id={id} name="goal" maxLength={500} placeholder="400 m continuos" />}</Field>
+        <Field label="Objetivo">
+          {(id) => <Input id={id} name="goal" defaultValue={plan?.goal ?? ""} maxLength={500} placeholder="400 m continuos" />}
+        </Field>
       </div>
       <fieldset className="grid gap-3">
         <legend className="mb-2 text-sm font-medium">Entrenamientos</legend>
-        {rows.map((row, i) => (
-          <div key={row.key} className="grid grid-cols-[4.5rem_4.5rem_1fr_auto] items-end gap-2 rounded-lg border p-3">
+        {rows.map(({ key, week, day, workout }, i) => (
+          <div key={key} className="grid grid-cols-[4.5rem_4.5rem_1fr_auto] items-end gap-2 rounded-lg border p-3">
+            <input type="hidden" name="row" value={key} />
+            {workout && <input type="hidden" name={`id-${key}`} value={workout.id} />}
             <Field label="Semana">
-              {(id) => <Input id={id} name={`week-${row.key}`} type="number" min={1} max={52} defaultValue={row.week} required />}
+              {(id) => <Input id={id} name={`week-${key}`} type="number" min={1} max={52} defaultValue={week} required />}
             </Field>
             <Field label="Día">
-              {(id) => <Input id={id} name={`day-${row.key}`} type="number" min={1} max={7} defaultValue={row.day} required />}
+              {(id) => <Input id={id} name={`day-${key}`} type="number" min={1} max={7} defaultValue={day} required />}
             </Field>
             <Field label="Metros">
-              {(id) => <Input id={id} name={`distance-${row.key}`} type="number" min={0} max={20000} step="any" required />}
+              {(id) => (
+                <Input
+                  id={id}
+                  name={`distance-${key}`}
+                  type="number"
+                  min={0}
+                  max={20000}
+                  step="any"
+                  defaultValue={workout?.distanceM}
+                  required
+                />
+              )}
             </Field>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Quitar entrenamiento ${i + 1}`}
-              disabled={rows.length === 1}
-              onClick={() => setRows((all) => all.filter((r) => r.key !== row.key))}
-            >
-              <X />
-            </Button>
+            {workout && workout.doneBy > 0 ? (
+              <p className="self-end pb-2 text-sm whitespace-nowrap text-ok">Hecho por {workout.doneBy}</p>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Quitar entrenamiento ${i + 1}`}
+                disabled={rows.length === 1}
+                onClick={() => setRows((all) => all.filter((r) => r.key !== key))}
+              >
+                <X />
+              </Button>
+            )}
             <Field label="Título" className="col-span-4">
-              {(id) => <Input id={id} name={`title-${row.key}`} required maxLength={120} placeholder="Técnica de crol" />}
+              {(id) => (
+                <Input id={id} name={`title-${key}`} defaultValue={workout?.title} required maxLength={120} placeholder="Técnica de crol" />
+              )}
             </Field>
             <Field label="Detalle" className="col-span-4">
-              {(id) => <Input id={id} name={`description-${row.key}`} maxLength={1000} placeholder="4 × 100 m con tabla, 20 s de pausa" />}
+              {(id) => (
+                <Input
+                  id={id}
+                  name={`description-${key}`}
+                  defaultValue={workout?.description ?? ""}
+                  maxLength={1000}
+                  placeholder="4 × 100 m con tabla, 20 s de pausa"
+                />
+              )}
             </Field>
           </div>
         ))}
@@ -208,6 +384,6 @@ function NewPlan() {
           <Plus /> Añadir entrenamiento
         </Button>
       </fieldset>
-    </FormDialog>
+    </>
   );
 }

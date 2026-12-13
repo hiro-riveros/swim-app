@@ -26,6 +26,7 @@ export const accountInput = z.object({ email: z.email("Correo no válido").toLow
 export const levelChangeInput = z.object({ levelId: id });
 
 export const levelInput = z.object({ name });
+export const levelOrderInput = z.object({ ids: z.array(id).min(1).max(100) });
 export const skillInput = z.object({ name });
 
 export const poolInput = z
@@ -114,6 +115,8 @@ export const planInput = z.object({
   workouts: z
     .array(
       z.object({
+        // Solo al editar: los que ya existen conservan su identificador y su historial.
+        id: id.optional(),
         week: z.number().int().min(1).max(52),
         day: z.number().int().min(1).max(7),
         title: name,
@@ -125,8 +128,12 @@ export const planInput = z.object({
     .max(364)
     .refine((ws) => new Set(ws.map((w) => `${w.week}-${w.day}`)).size === ws.length, {
       message: "Hay dos entrenamientos en la misma semana y día",
+    })
+    .refine((ws) => new Set(ws.flatMap((w) => w.id ?? [])).size === ws.filter((w) => w.id).length, {
+      message: "Hay un entrenamiento repetido",
     }),
 });
+export const planPatch = z.object({ archived: z.boolean() });
 export const planAssignInput = z.object({
   memberIds: z.array(id).min(1, "Elige al menos un nadador").max(200),
   startsOn: date,

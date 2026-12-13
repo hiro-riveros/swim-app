@@ -21,6 +21,8 @@ test("de crear la clase a ver el progreso", async ({ browser }) => {
   // La administradora crea una clase diaria e inscribe a Lucas.
   const admin = await enter(browser, "admin@demo.example");
   await admin.getByRole("link", { name: "Clases" }).click();
+  // La agenda también tiene un botón «Nueva clase»: hay que haber llegado a Clases.
+  await expect(admin.getByRole("heading", { name: "Clases", exact: true })).toBeVisible();
   const fillClass = async (name: string, coach: string) => {
     await admin.getByRole("button", { name: "Nueva clase" }).click();
     const form = admin.getByRole("dialog");
@@ -208,4 +210,66 @@ test("la administración corrige clases, piscinas, fichas y clubs", async ({ bro
   } finally {
     execFileSync("aws", ["amplifygen3", "local", "db", "query", `delete from clubs where name = '${name}'`]);
   }
+});
+
+test("se corrigen planes y niveles sin perder el historial", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const admin = await enter(browser, "admin@demo.example");
+  const dialog = (name: string) => admin.getByRole("dialog", { name });
+  const card = (name: string) => admin.getByRole("listitem").filter({ has: admin.getByRole("heading", { name, exact: true }) });
+
+  // Cambiar un plan con historial: lo hecho no se quita, lo demás sí.
+  await admin.getByRole("link", { name: "Planes" }).click();
+  await admin.getByRole("button", { name: "Editar Técnica y ritmo" }).click();
+  const edit = dialog("Editar «Técnica y ritmo»");
+  await expect(edit.getByText(/^Hecho por \d/).first()).toBeVisible();
+  await expect(edit.getByRole("button", { name: "Quitar entrenamiento 1", exact: true })).toHaveCount(0);
+  await edit.getByRole("button", { name: "Quitar entrenamiento 16" }).click();
+  await edit.getByRole("button", { name: "Añadir entrenamiento" }).click();
+  await edit.getByLabel("Semana").last().fill("9");
+  await edit.getByLabel("Día").last().fill("1");
+  await edit.getByLabel("Metros").last().fill("2500");
+  await edit.getByLabel("Título").last().fill("Control de 100 m");
+  await edit.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(admin.getByText("Plan guardado")).toBeVisible();
+  await expect(card("Técnica y ritmo")).toContainText("9 semanas, 16 entrenamientos");
+
+  // Lucas ve el plan nuevo con su avance intacto.
+  const swimmer = await enter(browser, "nadador@demo.example");
+  await swimmer.getByRole("link", { name: "Mi plan" }).click();
+  await expect(swimmer.getByText("Control de 100 m")).toBeVisible();
+  await expect(swimmer.getByText(/^Hecho el/).first()).toBeVisible();
+
+  await admin.getByRole("button", { name: "Quitar el plan a Lucas Herrera" }).click();
+  await admin.getByRole("button", { name: "Quitar plan", exact: true }).click();
+  await expect(admin.getByRole("button", { name: "Quitar el plan a Lucas Herrera" })).toHaveCount(0);
+
+  // Archivar y recuperar.
+  await admin.getByRole("button", { name: "Editar Base de resistencia" }).click();
+  await admin.getByRole("button", { name: "Archivar plan" }).click();
+  await dialog("¿Archivar «Base de resistencia»?").getByRole("button", { name: "Archivar plan" }).click();
+  await expect(admin.getByRole("dialog")).toHaveCount(0);
+  await admin.getByText("Planes archivados (1)").click();
+  await admin.getByRole("button", { name: "Recuperar Base de resistencia" }).click();
+  await expect(card("Base de resistencia")).toContainText("Nadie lo sigue todavía.");
+
+  // Niveles: nuevo, renombrar, mover y eliminar. Uno en uso no se elimina.
+  await admin.getByRole("link", { name: "Niveles" }).click();
+  await admin.getByRole("button", { name: "Añadir nivel" }).click();
+  await dialog("Añadir nivel").getByLabel("Nombre").fill("Máster");
+  await dialog("Añadir nivel").getByRole("button", { name: "Crear nivel" }).click();
+  await admin.getByRole("button", { name: "Editar Máster" }).click();
+  await dialog("Editar Máster").getByLabel("Nombre").fill("Adultos");
+  await dialog("Editar Máster").getByRole("button", { name: "Guardar cambios" }).click();
+  await admin.getByRole("button", { name: "Mover Adultos antes" }).click();
+  await expect(admin.getByRole("heading", { level: 2 })).toHaveText(["Iniciación", "Intermedio", "Avanzado", "Adultos", "Competición"]);
+  const remove = async (name: string) => {
+    await admin.getByRole("button", { name: `Editar ${name}`, exact: true }).click();
+    await admin.getByRole("button", { name: "Eliminar nivel" }).click();
+    await dialog(`¿Eliminar ${name}?`).getByRole("button", { name: "Eliminar nivel" }).click();
+  };
+  await remove("Adultos");
+  await expect(admin.getByRole("heading", { level: 2 })).toHaveText(["Iniciación", "Intermedio", "Avanzado", "Competición"]);
+  await remove("Avanzado");
+  await expect(admin.getByText(/«Avanzado» está en uso: 5 nadadores, 1 clase, 1 plan/)).toBeVisible();
 });

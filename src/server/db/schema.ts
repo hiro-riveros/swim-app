@@ -243,6 +243,7 @@ export const trainingPlans = pgTable("training_plans", {
 	levelId: uuid("level_id"),
 	name: text().notNull(),
 	goal: text(),
+	archived: boolean().default(false).notNull(),
 }, (table) => [
 	foreignKey({
 			columns: [table.clubId],
