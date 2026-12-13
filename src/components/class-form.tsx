@@ -264,7 +264,7 @@ function ToggleButton({ label, pressed, onClick, children }: {
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "h-9 min-w-9 rounded-md border border-input bg-card px-2.5 text-sm font-medium hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        "h-10 min-w-10 rounded-lg border border-input bg-card px-2.5 text-sm font-medium hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
         pressed && "border-primary bg-primary text-primary-foreground",
       )}
     >

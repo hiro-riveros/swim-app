@@ -156,7 +156,7 @@ function RollCall({ sessionId, roster }: { sessionId: string; roster: Person[] }
           Vinieron todos
         </Button>
       )}
-      <ul className="grid gap-3 pb-28">
+      <ul className="grid gap-3">
         {roster.map((p) => {
           const e = entries[p.memberId];
           return (
@@ -250,15 +250,13 @@ function RollCall({ sessionId, roster }: { sessionId: string; roster: Person[] }
           );
         })}
       </ul>
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {missing === 0 ? "Todos marcados" : missing === 1 ? "Falta 1 por marcar" : `Faltan ${missing} por marcar`}
-          </p>
-          <Button type="submit" className="h-12 px-6 text-base" disabled={save.isPending || missing === roster.length}>
-            {save.isPending ? "Guardando…" : "Guardar lista"}
-          </Button>
-        </div>
+      <div className="sticky bottom-[calc(var(--tabs)+0.75rem)] z-20 mt-4 flex items-center justify-between gap-4 rounded-xl border bg-card p-3 pl-4 shadow-lg">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {missing === 0 ? "Todos marcados" : missing === 1 ? "Falta 1 por marcar" : `Faltan ${missing} por marcar`}
+        </p>
+        <Button type="submit" className="h-12 px-6 text-base" disabled={save.isPending || missing === roster.length}>
+          {save.isPending ? "Guardando…" : "Guardar lista"}
+        </Button>
       </div>
     </form>
   );

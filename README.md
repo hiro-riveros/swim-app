@@ -27,7 +27,7 @@ Para parar: Ctrl+C y `aws amplifygen3 local stop`.
 |---|---|
 | `npm test` | Tests de la API contra la base local |
 | `npm run test:e2e` | Recarga la demo y recorre la web con Chrome |
-| `npm run capturas` | Fotografía las pantallas con la demo y las guarda en `capturas/` (fuera de git) |
+| `npm run capturas` | Fotografía las pantallas con la demo y las guarda en `capturas/`, por fase (fuera de git) |
 | `npm run typecheck`, `npm run lint` | Tipos y estilo |
 | `npm run db:types` | Regenera los tipos tras cambiar el esquema |
 

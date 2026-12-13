@@ -1,40 +1,13 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Loaded } from "@/components/common";
+import { BottomTabs, hasTabs, Sidebar } from "@/components/sidebar";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
 import { backend } from "@/lib/backend";
-import { ROLE_LABEL } from "@/lib/format";
 import { SessionProvider, useMe, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import type { Role } from "@/shared/schemas";
-
-const NAV: Record<Role, [href: string, label: string][]> = {
-  admin: [
-    ["/agenda", "Agenda"],
-    ["/clases", "Clases"],
-    ["/personas", "Personas"],
-    ["/planes", "Planes"],
-    ["/instalaciones", "Piscinas"],
-    ["/niveles", "Niveles"],
-    ["/uso", "Uso de pistas"],
-    ["/clubes", "Clubs"],
-  ],
-  coach: [
-    ["/hoy", "Hoy"],
-    ["/agenda", "Agenda"],
-    ["/personas", "Nadadores"],
-    ["/planes", "Planes"],
-  ],
-  swimmer: [
-    ["/semana", "Mi semana"],
-    ["/plan", "Mi plan"],
-    ["/progreso", "Mi progreso"],
-  ],
-};
 
 export default function ClubLayout({ children }: { children: React.ReactNode }) {
   const me = useMe();
@@ -77,64 +50,16 @@ function NoClub() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { role, fullName, clubId, clubName, memberships, switchClub } = useSession();
-  const pathname = usePathname();
+  const tabs = hasTabs(useSession().role);
   const signOut = useSignOut();
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 bg-[var(--depth-5)] text-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 px-4 sm:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-3 py-2.5 md:flex-none">
-            {memberships.length > 1 ? (
-              <NativeSelect
-                aria-label="Club"
-                value={clubId}
-                onChange={(e) => switchClub(e.target.value)}
-                className="bg-card text-foreground"
-              >
-                {memberships.map((m) => (
-                  <option key={m.clubId} value={m.clubId}>
-                    {m.clubName}
-                  </option>
-                ))}
-              </NativeSelect>
-            ) : (
-              <span className="truncate font-heading text-xl font-semibold">{clubName}</span>
-            )}
-          </div>
-          <nav aria-label="Principal" className="order-last -mx-4 w-screen overflow-x-auto px-4 sm:-mx-6 sm:px-6 md:order-none md:mx-0 md:w-auto md:flex-1 md:px-0">
-            <ul className="flex gap-1">
-              {NAV[role].map(([href, label]) => {
-                const active = pathname === href || pathname.startsWith(`${href}/`);
-                return (
-                  <li key={href}>
-                    <Link
-                      href={href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "block border-b-3 border-transparent px-2.5 py-3 text-sm font-medium whitespace-nowrap text-white/80 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white",
-                        active && "border-[var(--depth-2)] text-white",
-                      )}
-                    >
-                      {label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-right leading-tight lg:block">
-              {fullName}
-              <span className="block text-xs text-white/75">{ROLE_LABEL[role]}</span>
-            </span>
-            <Button variant="ghost" className="text-white hover:bg-white/15 hover:text-white" onClick={signOut}>
-              Salir
-            </Button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+    // --tabs: lo que ocupan las secciones fijas abajo en el móvil.
+    <div className={cn("min-h-dvh lg:flex", tabs ? "[--tabs:3.75rem] lg:[--tabs:0px]" : "[--tabs:0px]")}>
+      <Sidebar onSignOut={signOut} />
+      <main className="min-w-0 flex-1 px-4 pt-6 pb-[calc(var(--tabs)+2rem)] sm:px-6 lg:px-8 lg:pt-9">
+        <div className="mx-auto max-w-7xl">{children}</div>
+      </main>
+      {tabs && <BottomTabs />}
     </div>
   );
 }

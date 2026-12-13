@@ -6,8 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-barlow);
-  --font-heading: var(--font-barlow-condensed);
+  --font-sans: var(--font-figtree);
+  --font-heading: var(--font-gabarito);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -27,38 +27,46 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--primary);
-  --color-rope: var(--rope);
+  --color-now: var(--now);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius: 12px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
 }
 
 :root {
   color-scheme: light;
-  --background: #f1f6f8;
+  --background: #fcf7f3;
   --card: #ffffff;
-  --foreground: #0b2a3a;
-  --muted: #e4eef2;
-  --muted-foreground: #4b6675;
-  --border: #d3e0e6;
-  --input: #a9bfc9;
-  --primary: #0b6496;
+  --foreground: #2b1220;
+  --muted: #f7ebe4;
+  --muted-foreground: #73575d;
+  --border: #eeddd4;
+  --input: #b3948c;
+  --primary: #bb3e17;
   --primary-foreground: #ffffff;
-  --destructive: #b3261e;
-  --rope: #d9431f; /* corchera: hora actual y avisos */
-  --ok: #14713f;
+  --destructive: #a3123f;
+  --ok: #44691c;
   --warn: #8a5300;
+  --now: #0f6f73; /* hora actual: el único tono frío, para que no se confunda con una clase */
 
-  /* Niveles como profundidad del agua: más avanzado, más hondo. */
-  --depth-1: #bfe2ee;
-  --depth-2: #7fc0da;
-  --depth-3: #3f97c0;
-  --depth-4: #14628f;
-  --depth-5: #0b3d5c;
+  --sidebar: #3b1428;
+  --sidebar-foreground: #f3dcd3;
+  --sidebar-active: #ffbf5e;
+
+  /* Niveles como un atardecer: del sol alto (inicial) a la noche (avanzado). */
+  --level-1: #ffd88c;
+  --level-2: #ffb055;
+  --level-3: #f07f4a;
+  --level-4: #b93b4c;
+  --level-5: #6c1e45;
 }
 
 @layer base {

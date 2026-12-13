@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { depthOf } from "@/components/common";
+import { levelColor } from "@/components/common";
 import { dayIn, hourIn, list, minutesOf } from "@/lib/format";
 import type { AgendaSession } from "@/lib/queries";
 import { useSession } from "@/lib/session";
@@ -64,7 +64,7 @@ export function PoolBoard({ day, pools, sessions, levels, onSelect }: {
           </div>
         </div>
         {pools.map((pool) => (
-          <section key={pool.id} className="flex-1" style={{ minWidth: pool.lanes.length * 76 }}>
+          <section key={pool.id} style={{ flex: `${pool.lanes.length} 1 0`, minWidth: pool.lanes.length * 64 }}>
             <h2 className="h-7 text-xl leading-none">
               {pool.name}
               <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">
@@ -78,11 +78,11 @@ export function PoolBoard({ day, pools, sessions, levels, onSelect }: {
                 </span>
               ))}
             </div>
-            <div className="relative overflow-hidden rounded-lg border border-input" style={{ height }}>
-              {/* Agua en horario abierto; corcheras entre pistas */}
+            <div className="relative overflow-hidden rounded-lg border" style={{ height }}>
+              {/* Claro en horario abierto; corcheras entre pistas */}
               <div className="absolute inset-0 bg-muted" />
               <div
-                className="absolute inset-x-0 bg-[#f3fafc]"
+                className="absolute inset-x-0 bg-card"
                 style={{ top: y(minutesOf(pool.opensAt)), height: y(minutesOf(pool.closesAt)) - y(minutesOf(pool.opensAt)) }}
               />
               {hours.slice(1, -1).map((h) => (
@@ -91,7 +91,7 @@ export function PoolBoard({ day, pools, sessions, levels, onSelect }: {
               {pool.lanes.slice(1).map((lane, i) => (
                 <div
                   key={lane.id}
-                  className="absolute inset-y-0 border-l border-dashed border-input"
+                  className="absolute inset-y-0 border-l border-dashed border-input/60"
                   style={{ left: `${((i + 1) / pool.lanes.length) * 100}%` }}
                 />
               ))}
@@ -110,7 +110,7 @@ export function PoolBoard({ day, pools, sessions, levels, onSelect }: {
                         onClick={() => onSelect(s)}
                         aria-label={`${s.className}, ${hourIn(s.startsAt, timezone)}, pistas ${list(s.lanes)}${cancelled ? ", cancelada" : ""}`}
                         className={cn(
-                          "absolute flex flex-col overflow-hidden rounded-md px-2 py-1 text-left text-xs leading-tight ring-foreground/60 hover:ring-2 focus-visible:z-10 focus-visible:ring-3 focus-visible:outline-none",
+                          "absolute flex flex-col overflow-hidden rounded-md px-2 py-1.5 text-left text-xs leading-snug inset-shadow-[0_0_0_1px] inset-shadow-foreground/10 ring-foreground/60 hover:ring-2 focus-visible:z-10 focus-visible:ring-3 focus-visible:outline-none",
                           cancelled && "border border-dashed border-input",
                         )}
                         style={{
@@ -120,7 +120,7 @@ export function PoolBoard({ day, pools, sessions, levels, onSelect }: {
                           width: `calc(${(size / pool.lanes.length) * 100}% - 4px)`,
                           ...(cancelled
                             ? { background: "var(--card)", color: "var(--muted-foreground)" }
-                            : depthOf(s.levelName, levels)),
+                            : levelColor(s.levelName, levels)),
                         }}
                       >
                         <span className={cn("block text-sm leading-tight font-semibold", cancelled && "line-through")}>
@@ -135,7 +135,7 @@ export function PoolBoard({ day, pools, sessions, levels, onSelect }: {
                   }),
                 )}
               {nowY >= 0 && nowY <= height && (
-                <div className="pointer-events-none absolute inset-x-0 h-0.5 bg-rope" style={{ top: nowY }} />
+                <div className="pointer-events-none absolute inset-x-0 h-0.5 bg-now ring-1 ring-card" style={{ top: nowY }} />
               )}
             </div>
           </section>
@@ -167,8 +167,8 @@ export function SessionList({ sessions, levels, onSelect }: {
         const cancelled = s.status === "cancelled";
         const body = (
           <>
-            <span className="w-2 shrink-0 self-stretch rounded-full" style={{ background: depthOf(s.levelName, levels).background }} />
-            <span className="w-12 shrink-0 font-heading text-xl leading-none font-semibold tabular-nums">
+            <span className="w-2 shrink-0 self-stretch rounded-full" style={{ background: levelColor(s.levelName, levels).background }} />
+            <span className="w-13 shrink-0 font-heading text-xl leading-none font-semibold tabular-nums">
               {hourIn(s.startsAt, timezone)}
               <span className="mt-1 block font-sans text-xs font-normal text-muted-foreground">{hourIn(s.endsAt, timezone)}</span>
             </span>

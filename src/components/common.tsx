@@ -10,8 +10,8 @@ export function PageHeader({ title, note, children }: { title: string; note?: st
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div>
-        <h1 className="text-3xl leading-none">{title}</h1>
-        {note && <p className="mt-2 text-muted-foreground">{note}</p>}
+        <h1 className="text-3xl leading-tight sm:text-4xl">{title}</h1>
+        {note && <p className="mt-1 text-muted-foreground">{note}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
@@ -85,22 +85,31 @@ export const Empty = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-const DEPTHS = [
-  { background: "var(--depth-1)", color: "var(--foreground)" },
-  { background: "var(--depth-2)", color: "var(--foreground)" },
-  { background: "var(--depth-3)", color: "#061c28" },
-  { background: "var(--depth-4)", color: "#fff" },
-  { background: "var(--depth-5)", color: "#fff" },
+const LEVEL_COLORS = [
+  { background: "var(--level-1)", color: "var(--foreground)" },
+  { background: "var(--level-2)", color: "var(--foreground)" },
+  { background: "var(--level-3)", color: "var(--foreground)" },
+  { background: "var(--level-4)", color: "#fff" },
+  { background: "var(--level-5)", color: "#fff" },
 ];
 
-/** Color de un nivel según su posición: más avanzado, más profundo. */
-export function depthOf(level: string | null, levels: { name: string }[] | undefined) {
+/** Color de un nivel según su posición: más avanzado, más oscuro. */
+export function levelColor(level: string | null, levels: { name: string }[] | undefined) {
   const i = level ? (levels?.findIndex((l) => l.name === level) ?? -1) : -1;
-  return i < 0 ? { background: "var(--muted)", color: "var(--foreground)" } : DEPTHS[Math.min(i, DEPTHS.length - 1)];
+  return i < 0 ? { background: "var(--muted)", color: "var(--foreground)" } : LEVEL_COLORS[Math.min(i, LEVEL_COLORS.length - 1)];
 }
 
 export const LevelTag = ({ level, levels }: { level: string | null; levels: { name: string }[] | undefined }) => (
-  <span className="inline-block rounded-sm px-1.5 py-0.5 text-xs font-medium whitespace-nowrap" style={depthOf(level, levels)}>
+  <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap" style={levelColor(level, levels)}>
     {level ?? "Sin nivel"}
+  </span>
+);
+
+/** La marca: cuatro pistas vistas desde arriba, con los colores de los niveles. */
+export const LaneMark = ({ className }: { className?: string }) => (
+  <span aria-hidden className={cn("flex aspect-square overflow-hidden rounded-md", className)}>
+    {[1, 2, 3, 4].map((n) => (
+      <span key={n} className="flex-1" style={{ background: `var(--level-${n})` }} />
+    ))}
   </span>
 );

@@ -8,6 +8,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { kilometers, meters, shortDay, STROKE_LABEL, swimTime } from "@/lib/format";
 import type { Progress } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
 const axis = { tickLine: false, axisLine: false, tick: { fill: "var(--muted-foreground)", fontSize: 12 } } as const;
 
@@ -29,13 +30,17 @@ function ChartTip({ active, payload, format }: {
 export function Summary({ progress: { summary, member } }: { progress: Progress }) {
   const rate = summary.total ? Math.round((summary.attended / summary.total) * 100) : null;
   return (
-    <dl className="grid grid-cols-3 divide-x rounded-xl border bg-card">
+    <dl className="grid grid-cols-2 rounded-xl border bg-card sm:grid-cols-3">
       {[
         ["Nivel", member.levelName ?? "Sin nivel"],
         ["Asistencia", rate === null ? "Sin datos" : `${rate}%`],
         ["Distancia total", kilometers(summary.distanceM)],
-      ].map(([label, value]) => (
-        <div key={label} className="px-3 py-4 sm:px-5">
+      ].map(([label, value], i) => (
+        // En el móvil el nivel ocupa su propia fila: hay nombres largos.
+        <div
+          key={label}
+          className={cn("px-4 py-4 sm:px-5", ["col-span-2 border-b sm:col-span-1 sm:border-b-0", "sm:border-l", "border-l"][i])}
+        >
           <dt className="text-sm text-muted-foreground">{label}</dt>
           <dd className="mt-1 font-heading text-2xl leading-none font-semibold sm:text-3xl">{value}</dd>
         </div>

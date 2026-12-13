@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
-import { depthOf, Field, Loaded, PageHeader } from "@/components/common";
+import { levelColor, Field, Loaded, PageHeader } from "@/components/common";
 import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +46,7 @@ export default function LevelsPage() {
           <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {rows.map((level, i) => (
               <li key={level.id} className="flex flex-col overflow-hidden rounded-xl border bg-card">
-                <div className="flex items-center gap-1 py-3 pr-2 pl-4" style={depthOf(level.name, rows)}>
+                <div className="flex items-center gap-1 py-3 pr-2 pl-4" style={levelColor(level.name, rows)}>
                   <h2 className="min-w-0 flex-1 text-2xl">{level.name}</h2>
                   <MoveButton
                     label={`Mover ${level.name} antes`}

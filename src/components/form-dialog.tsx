@@ -4,8 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useSession } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 /** Diálogo con un formulario: envía, refresca los datos del club y se cierra. */
 export function FormDialog({ trigger, title, description, submit, success, destructive, onSubmit, footer, children }: {
@@ -49,15 +50,23 @@ export function FormDialog({ trigger, title, description, submit, success, destr
           }}
         >
           {children}
-          <Button
-            type="submit"
-            size="lg"
-            variant={destructive ? "destructive" : "default"}
-            className="justify-self-end"
-            disabled={save.isPending}
-          >
-            {save.isPending ? "Guardando…" : submit}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {destructive && (
+              <DialogClose asChild>
+                <Button variant="outline" size="lg">
+                  Cancelar
+                </Button>
+              </DialogClose>
+            )}
+            <Button
+              type="submit"
+              size="lg"
+              className={cn(destructive && "bg-destructive hover:bg-destructive/85")}
+              disabled={save.isPending}
+            >
+              {save.isPending ? "Guardando…" : submit}
+            </Button>
+          </div>
         </form>
         {footer && <div className="border-t pt-4">{footer(() => setOpen(false))}</div>}
       </DialogContent>

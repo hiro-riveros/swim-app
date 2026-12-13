@@ -59,7 +59,7 @@ function ClassList({ classes, levels, onEnroll }: {
     <ul className="grid gap-2">
       {classes.map((k) => (
         <li key={k.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-card p-4">
-          <p className="w-16 font-heading text-3xl leading-none font-semibold tabular-nums">{k.startTime}</p>
+          <p className="w-20 font-heading text-3xl leading-none font-semibold tabular-nums">{k.startTime}</p>
           <div className="min-w-56 flex-1">
             <p className="text-lg leading-tight font-semibold">
               {k.name} <LevelTag level={k.levelName ?? "Todos"} levels={levels} />
