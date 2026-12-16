@@ -1,0 +1,58 @@
+# Swim-App en local: la app (Go + web), PostgreSQL y Mailpit para los correos.
+#   docker compose up --build   → http://localhost:8090
+#   correos de clave            → http://localhost:8035
+# Para desarrollar: docker compose up -d db mail, y luego `go run ./cmd/swim`
+# y `npm run dev` (ver README).
+#
+# Las claves de este archivo solo sirven en tu equipo: los puertos se publican
+# únicamente en 127.0.0.1.
+name: swim-app
+
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://swim:swim@db:5432/swim?sslmode=disable
+      APP_URL: http://localhost:8090
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "/swim", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: swim
+      POSTGRES_PASSWORD: swim
+      POSTGRES_DB: swim
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U swim -d swim"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8035:8025" # web
+      - "127.0.0.1:1035:1025" # SMTP
+    restart: unless-stopped
+
+volumes:
+  db:

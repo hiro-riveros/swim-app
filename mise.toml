@@ -1,3 +1,5 @@
 [tools]
 node = "24.24.0"
+go = "1.27.5"
+# Solo para el stack de Amplify, hasta que se retire en la fase 12.
 "aqua:aws/aws-cli" = "2.43.7"

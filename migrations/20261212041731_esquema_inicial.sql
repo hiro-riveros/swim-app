@@ -1,8 +1,7 @@
 -- Esquema inicial: clubs, instalaciones, niveles, agenda, evolución y planes.
 --
 -- Las claves foráneas llevan club_id para que la base rechace enlazar datos de
--- dos clubs distintos. RLS queda activado y sin políticas: el navegador no
--- puede leer estas tablas, solo la API.
+-- dos clubs distintos. Solo la API lee y escribe estas tablas.
 --
 -- Las marcadas `deferrable` impiden borrar por error algo en uso (una piscina con
 -- clases). Para eliminar un club entero:
@@ -37,7 +36,7 @@ create table levels (
 create table members (
   id uuid primary key default gen_random_uuid(),
   club_id uuid not null references clubs (id) on delete cascade,
-  user_id text references auth."user" (id) on delete set null,
+  user_id text references auth.users (id) on delete set null,
   role member_role not null,
   full_name text not null check (length(trim(full_name)) > 0),
   level_id uuid,

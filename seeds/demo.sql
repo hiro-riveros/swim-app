@@ -1,6 +1,7 @@
 -- Club de demostración. Personas y marcas inventadas.
 -- Se puede repetir: borra el club de demo y lo crea de nuevo con fechas actuales.
 -- Las cuentas (admin, coach y nadador @demo.example) las crea scripts/seed-demo.sh.
+-- Se ejecuta en una sola transacción (psql --single-transaction).
 
 set constraints all deferred;
 delete from clubs where id = md5('demo-club')::uuid;
@@ -32,7 +33,7 @@ from (values (1, 8), (2, 5)) v (p, total), generate_series(1, total) n;
 -- Personas
 insert into members (id, club_id, user_id, role, full_name)
 select md5('demo-staff-' || n)::uuid, md5('demo-club')::uuid,
-       (select id from auth."user" u where u.email = v.email), role::member_role, name
+       (select id from auth.users u where u.email = v.email), role::member_role, name
 from (values
   (0, 'admin', 'Marcela Pinto', 'admin@demo.example'),
   (1, 'coach', 'Camila Rojas', 'coach@demo.example'),
@@ -42,7 +43,7 @@ from (values
 
 insert into members (id, club_id, user_id, role, full_name, level_id)
 select md5('demo-swimmer-' || n)::uuid, md5('demo-club')::uuid,
-       case when n = 11 then (select id from auth."user" where email = 'nadador@demo.example') end,
+       case when n = 11 then (select id from auth.users where email = 'nadador@demo.example') end,
        'swimmer', name, md5('demo-level-' || (n - 1) / 5 + 1)::uuid
 from unnest(array[
   'Agustín Vera', 'Emilia Castro', 'Benjamín Lagos', 'Isidora Muñoz', 'Tomás Araya',

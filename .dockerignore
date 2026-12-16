@@ -1,0 +1,12 @@
+# Solo lo que necesita la imagen: fuera dependencias, compilaciones y secretos.
+node_modules
+.next
+out
+.git
+.secrets
+.env*
+capturas
+test-results
+playwright-report
+coverage
+.amplify
