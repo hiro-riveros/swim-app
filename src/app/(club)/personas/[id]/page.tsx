@@ -1,16 +1,17 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { Field, Loaded, PageHeader, Panel } from "@/components/common";
 import { FormDialog } from "@/components/form-dialog";
-import { PlanPanel, SkillsPanel, Summary, TimesPanel, WeeklyMeters } from "@/components/progress-view";
+import { eventName, PlanPanel, SkillsPanel, Summary, TimesPanel, type Trial, WeeklyMeters } from "@/components/progress-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ask, clubApi } from "@/lib/api";
-import { dayIn, parseSwimTime, shortDay, STROKE_LABEL } from "@/lib/format";
+import { dayIn, parseSwimTime, shortDay, STROKE_LABEL, swimTime } from "@/lib/format";
 import { useLevels, usePools, useProgress } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import { type Stroke, STROKES, timeTrialInput } from "@/shared/schemas";
@@ -38,7 +39,7 @@ export default function SwimmerPage() {
             <div className="lg:col-span-2">
               <Summary progress={progress} />
             </div>
-            <TimesPanel trials={progress.trials} />
+            <TimesPanel trials={progress.trials} action={(trial) => <DeleteTrial memberId={memberId} trial={trial} />} />
             <div className="grid content-start gap-4">
               <WeeklyMeters weekly={progress.weekly} />
               <PlanPanel plan={progress.plan} />
@@ -65,6 +66,28 @@ export default function SwimmerPage() {
         </>
       )}
     </Loaded>
+  );
+}
+
+function DeleteTrial({ memberId, trial }: { memberId: string; trial: Trial }) {
+  const { clubId } = useSession();
+  const time = swimTime(trial.timeMs);
+  return (
+    <FormDialog
+      trigger={
+        <Button variant="ghost" size="icon-sm" aria-label={`Eliminar el tiempo ${time} del ${shortDay(trial.swumOn)}`}>
+          <Trash2 />
+        </Button>
+      }
+      title={`¿Eliminar el tiempo ${time}?`}
+      description={`${eventName(trial)}, del ${shortDay(trial.swumOn)}. Si está mal anotado, elimínalo y anótalo de nuevo. No se puede deshacer.`}
+      submit="Eliminar tiempo"
+      success="Tiempo eliminado"
+      destructive
+      onSubmit={() =>
+        ask(clubApi.members[":memberId"]["time-trials"][":id"].$delete({ param: { clubId, memberId, id: trial.id } }))
+      }
+    />
   );
 }
 

@@ -70,11 +70,22 @@ test("de crear la clase a ver el progreso", async ({ browser }) => {
   await coach.getByRole("link", { name: "Nadadores" }).click();
   await coach.getByRole("link", { name: "Lucas Herrera" }).click();
   await expect(coach.getByText("Nota privada de prueba")).toBeVisible();
-  await coach.getByRole("button", { name: "Anotar tiempo" }).click();
-  await coach.getByLabel("Largo de la piscina").selectOption("50");
-  await coach.getByLabel("Tiempo", { exact: true }).fill("1:01,23");
-  await coach.getByRole("button", { name: "Guardar tiempo" }).click();
-  await expect(coach.getByText("Tiempo guardado")).toBeVisible();
+  // El primero queda mal anotado: lo elimina y anota el bueno.
+  const recordTime = async (time: string) => {
+    await coach.getByRole("button", { name: "Anotar tiempo" }).click();
+    await coach.getByLabel("Largo de la piscina").selectOption("50");
+    await coach.getByLabel("Tiempo", { exact: true }).fill(time);
+    await coach.getByRole("button", { name: "Guardar tiempo" }).click();
+    await expect(coach.getByRole("dialog")).toHaveCount(0);
+  };
+  await recordTime("10,23");
+  await coach.getByText("Ver y eliminar tiempos").click();
+  await coach.getByRole("button", { name: /^Eliminar el tiempo (0:)?10,23 del/ }).click();
+  await coach.getByRole("button", { name: "Eliminar tiempo", exact: true }).click();
+  await expect(coach.getByText("Tiempo eliminado")).toBeVisible();
+  await expect(coach.getByText("10,23")).toHaveCount(0);
+  await recordTime("1:01,23");
+  await expect(coach.getByRole("cell", { name: "1:01,23", exact: true })).toBeVisible();
 
   // Lucas ve su clase nueva, su marca y sus metros, pero no la nota.
   const swimmer = await enter(browser, "nadador@demo.example");
@@ -84,6 +95,7 @@ test("de crear la clase a ver el progreso", async ({ browser }) => {
   await swimmer.getByText("Ver como tabla").last().click();
   await expect(swimmer.getByRole("cell", { name: /^1[2-9]\.\d{3} m$/ })).toBeVisible();
   await expect(swimmer.getByText("Nota privada de prueba")).toHaveCount(0);
+  await expect(swimmer.getByRole("button", { name: /^Eliminar/ })).toHaveCount(0);
 });
 
 test("una persona nueva recibe su correo, crea su clave y entra", async ({ browser }) => {

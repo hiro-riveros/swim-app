@@ -97,3 +97,21 @@ it("guarda tiempos, objetivos y cambios de nivel", async () => {
   expect(body.member.levelName).toBe("Intermedio");
   expect(body.levelHistory.at(-1).levelName).toBe("Intermedio");
 });
+
+it("el equipo técnico elimina un tiempo mal anotado; quien nada, no", async () => {
+  const base = `/members/${club.swimmer.id}`;
+  const trial = { stroke: "backstroke", distanceM: 50, poolLengthM: 25, timeMs: 9_990, swumOn: day(-1) };
+  const { body: wrong } = await club.coach.call("POST", `${base}/time-trials`, trial);
+  const path = `${base}/time-trials/${wrong.id}`;
+  const recorded = async () => (await club.coach.call("GET", `${base}/progress`)).body.trials.some((t: { id: string }) => t.id === wrong.id);
+
+  expect((await club.swimmer.call("DELETE", path)).status).toBe(403);
+  // Desde la ficha de otra persona tampoco.
+  const other = await club.addMember("swimmer", "Otra ficha");
+  expect((await club.coach.call("DELETE", `/members/${other}/time-trials/${wrong.id}`)).status).toBe(404);
+  expect(await recorded()).toBe(true);
+
+  expect((await club.coach.call("DELETE", path)).status).toBe(200);
+  expect(await recorded()).toBe(false);
+  expect((await club.coach.call("DELETE", path)).status).toBe(404);
+});

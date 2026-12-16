@@ -80,11 +80,12 @@ function timeTicks(times: number[]) {
 }
 const axisTime = (ms: number) => `${Math.floor(ms / 60_000)}:${String((ms / 1000) % 60).padStart(2, "0")}`;
 
-type Trial = Progress["trials"][number];
+export type Trial = Progress["trials"][number];
 const eventKey = (t: Trial) => `${t.stroke}-${t.distanceM}-${t.poolLengthM}`;
-const eventName = (t: Trial) => `${t.distanceM} m ${STROKE_LABEL[t.stroke].toLowerCase()}, piscina de ${t.poolLengthM} m`;
+export const eventName = (t: Trial) => `${t.distanceM} m ${STROKE_LABEL[t.stroke].toLowerCase()}, piscina de ${t.poolLengthM} m`;
 
-export function TimesPanel({ trials, children }: { trials: Trial[]; children?: React.ReactNode }) {
+/** `action` añade algo al final de cada tiempo de la tabla, como eliminarlo. */
+export function TimesPanel({ trials, action }: { trials: Trial[]; action?: (trial: Trial) => React.ReactNode }) {
   // Cada prueba por separado: los tiempos en 25 m y en 50 m no se comparan.
   const events = [...new Map(trials.map((t) => [eventKey(t), t])).values()].sort(
     (a, b) => a.stroke.localeCompare(b.stroke) || a.distanceM - b.distanceM || a.poolLengthM - b.poolLengthM,
@@ -95,7 +96,6 @@ export function TimesPanel({ trials, children }: { trials: Trial[]; children?: R
     return (
       <Panel title="Tiempos">
         <p className="text-muted-foreground">Todavía no hay tiempos registrados.</p>
-        {children}
       </Panel>
     );
   }
@@ -142,15 +142,25 @@ export function TimesPanel({ trials, children }: { trials: Trial[]; children?: R
         </div>
       )}
       <p className="mt-2 text-sm text-muted-foreground">Cuanto más abajo, más rápido.</p>
-      <DataTable head={["Fecha", "Tiempo"]} rows={data.toReversed().map((t) => [t.label, swimTime(t.timeMs)])} />
-      {children}
+      <DataTable
+        label={action ? "Ver y eliminar tiempos" : undefined}
+        head={["Fecha", "Tiempo"]}
+        rows={data.toReversed().map((t) => [t.label, swimTime(t.timeMs)])}
+        actions={action && data.toReversed().map(action)}
+      />
     </Panel>
   );
 }
 
-const DataTable = ({ head, rows }: { head: string[]; rows: string[][] }) => (
+const DataTable = ({ label = "Ver como tabla", head, rows, actions }: {
+  label?: string;
+  head: string[];
+  rows: string[][];
+  /** Una por fila, en una columna aparte. */
+  actions?: React.ReactNode[];
+}) => (
   <details className="mt-3">
-    <summary className="cursor-pointer text-sm font-medium text-primary">Ver como tabla</summary>
+    <summary className="cursor-pointer text-sm font-medium text-primary">{label}</summary>
     <Table className="mt-2">
       <TableHeader>
         <TableRow>
@@ -159,6 +169,11 @@ const DataTable = ({ head, rows }: { head: string[]; rows: string[][] }) => (
               {h}
             </TableHead>
           ))}
+          {actions && (
+            <TableHead className="w-12">
+              <span className="sr-only">Acciones</span>
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -169,6 +184,7 @@ const DataTable = ({ head, rows }: { head: string[]; rows: string[][] }) => (
                 {cell}
               </TableCell>
             ))}
+            {actions && <TableCell className="py-1 text-right">{actions[r]}</TableCell>}
           </TableRow>
         ))}
       </TableBody>

@@ -168,6 +168,10 @@ const closeDialog = async (page: Page) => {
   await page.getByRole("link", { name: "Lucas Herrera" }).click();
   await page.getByRole("button", { name: "Anotar tiempo" }).waitFor();
   await shot(4, "ficha-del-nadador", "Ficha del nadador: tiempos, metros, plan y habilidades");
+  await page.getByText("Ver y eliminar tiempos").click();
+  await page.getByRole("button", { name: /^Eliminar el tiempo/ }).first().click();
+  await shot(4, "tiempo-eliminar", "Eliminar un tiempo mal anotado, desde la tabla de tiempos", false);
+  await closeDialog(page);
 }
 {
   const { shot, go } = await open("nadador@demo.example");
