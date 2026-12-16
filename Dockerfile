@@ -2,12 +2,9 @@
 
 FROM golang:1.27.5 AS server
 WORKDIR /src
-COPY go.mod go.sum ./
+COPY backend/go.mod backend/go.sum ./
 RUN go mod download
-COPY embed.go web_embed.go web_none.go ./
-COPY migrations ./migrations
-COPY cmd ./cmd
-COPY internal ./internal
+COPY backend ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /swim ./cmd/swim
 
 FROM gcr.io/distroless/static-debian12:nonroot

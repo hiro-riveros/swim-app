@@ -1,8 +1,8 @@
 # Swim-App en local: la app (Go + web), PostgreSQL y Mailpit para los correos.
 #   docker compose up --build   → http://localhost:8090
 #   correos de clave            → http://localhost:8035
-# Para desarrollar: docker compose up -d db mail, y luego `go run ./cmd/swim`
-# y `npm run dev` (ver README).
+# Para desarrollar: docker compose up -d db mail, y luego `go run ./cmd/swim serve`
+# en backend/ (ver README).
 #
 # Las claves de este archivo solo sirven en tu equipo: los puertos se publican
 # únicamente en 127.0.0.1.
