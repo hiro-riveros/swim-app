@@ -1,5 +1,6 @@
 # Swim-App en local: la app (Go + web), PostgreSQL y Mailpit para los correos.
-#   docker compose up --build   → http://localhost:8090
+#   docker compose build        → compila el front y el back, juntos en una imagen
+#   docker compose up --build   → compila y arranca en http://localhost:8090
 #   correos de clave            → http://localhost:8035
 # Para desarrollar: docker compose up -d db mail, y luego `go run ./cmd/swim serve`
 # en backend/ (ver README).
@@ -10,7 +11,7 @@ name: swim-app
 
 services:
   app:
-    build: .
+    build: . # el Dockerfile compila frontend/ y backend/
     environment:
       DATABASE_URL: postgres://swim:swim@db:5432/swim?sslmode=disable
       APP_URL: http://localhost:8090

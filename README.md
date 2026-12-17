@@ -27,6 +27,13 @@ docker compose up --build -d
 Cuentas de la demo: `admin@demo.example`, `coach@demo.example` y `nadador@demo.example`. La clave es la misma para
 las tres y está en `.secrets/demo_password`.
 
+Para compilar sin arrancar, un solo comando hace el front y el back: la web compilada queda dentro del binario de Go, en
+una única imagen.
+
+```sh
+docker compose build
+```
+
 `docker compose down` para todo y conserva los datos. `docker compose down -v` los borra.
 
 ## Desarrollar
