@@ -9,11 +9,11 @@ import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { dayIn, meters } from "@/lib/format";
 import { useLevels, useMembers, usePlans } from "@/lib/queries";
 import { useSession } from "@/lib/session";
-import { planInput } from "@/shared/schemas";
+import { planInput } from "@/lib/schemas";
 
 type Plan = NonNullable<ReturnType<typeof usePlans>["data"]>[number];
 
@@ -28,7 +28,7 @@ export default function PlansPage() {
           title="Nuevo plan"
           submit="Crear plan"
           success="Plan creado"
-          onSubmit={(form) => ask(clubApi.plans.$post({ param: { clubId }, json: readPlan(form) }))}
+          onSubmit={(form) => ask(api.POST("/api/clubs/{clubId}/plans", { params: { path: { clubId } }, body: readPlan(form) }))}
         >
           <PlanFields />
         </FormDialog>
@@ -126,9 +126,7 @@ function Followers({ plan }: { plan: Plan }) {
               destructive
               onSubmit={() =>
                 ask(
-                  clubApi.plans[":id"].assignments[":memberId"].$delete({
-                    param: { clubId, id: plan.id, memberId: a.memberId },
-                  }),
+                  api.DELETE("/api/clubs/{clubId}/plans/{id}/assignments/{memberId}", { params: { path: { clubId, id: plan.id, memberId: a.memberId } } }),
                 )
               }
             />
@@ -156,7 +154,7 @@ function EditPlan({ plan }: { plan: Plan }) {
       description="Quienes lo siguen ven los cambios al momento. Un entrenamiento ya hecho se puede corregir, pero no quitar."
       submit="Guardar cambios"
       success="Plan guardado"
-      onSubmit={(form) => ask(clubApi.plans[":id"].$put({ param, json: readPlan(form) }))}
+      onSubmit={(form) => ask(api.PUT("/api/clubs/{clubId}/plans/{id}", { params: { path: param }, body: readPlan(form) }))}
       footer={(close) =>
         hasHistory ? (
           <FormDialog
@@ -167,7 +165,7 @@ function EditPlan({ plan }: { plan: Plan }) {
             success="Plan archivado"
             destructive
             onSubmit={async () => {
-              await ask(clubApi.plans[":id"].$patch({ param, json: { archived: true } }));
+              await ask(api.PATCH("/api/clubs/{clubId}/plans/{id}", { params: { path: param }, body: { archived: true } }));
               close();
             }}
           />
@@ -180,7 +178,7 @@ function EditPlan({ plan }: { plan: Plan }) {
             success="Plan eliminado"
             destructive
             onSubmit={async () => {
-              await ask(clubApi.plans[":id"].$delete({ param }));
+              await ask(api.DELETE("/api/clubs/{clubId}/plans/{id}", { params: { path: param } }));
               close();
             }}
           />
@@ -196,7 +194,7 @@ function RestorePlan({ plan }: { plan: Plan }) {
   const { clubId } = useSession();
   const queryClient = useQueryClient();
   const restore = useMutation({
-    mutationFn: () => ask(clubApi.plans[":id"].$patch({ param: { clubId, id: plan.id }, json: { archived: false } })),
+    mutationFn: () => ask(api.PATCH("/api/clubs/{clubId}/plans/{id}", { params: { path: { clubId, id: plan.id } }, body: { archived: false } })),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["club", clubId, "plans"] });
       toast.success("Plan recuperado. Ya puedes asignarlo.");
@@ -237,10 +235,7 @@ function AssignPlan({ plan }: { plan: Plan }) {
         const memberIds = form.getAll("memberIds").map(String);
         if (memberIds.length === 0) return Promise.reject(new Error("Elige al menos un nadador"));
         return ask(
-          clubApi.plans[":id"].assignments.$post({
-            param: { clubId, id: plan.id },
-            json: { memberIds, startsOn: String(form.get("startsOn")) },
-          }),
+          api.POST("/api/clubs/{clubId}/plans/{id}/assignments", { params: { path: { clubId, id: plan.id } }, body: { memberIds, startsOn: String(form.get("startsOn")) } }),
         );
       }}
     >

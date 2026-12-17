@@ -1,4 +1,4 @@
-import type { AttendanceStatus, Role, Stroke, Timezone } from "@/shared/schemas";
+import type { AttendanceStatus, Role, Stroke, Timezone } from "@/lib/schemas";
 
 export const ROLE_LABEL: Record<Role, string> = { admin: "Administración", coach: "Entrenador/a", swimmer: "Nadador/a" };
 export const STROKE_LABEL: Record<Stroke, string> = {

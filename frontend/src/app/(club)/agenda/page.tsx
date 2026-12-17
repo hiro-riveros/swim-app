@@ -10,7 +10,7 @@ import { Empty, Loaded, PageHeader } from "@/components/common";
 import { PoolBoard, SessionList, useNow } from "@/components/pool-board";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { addDays, dayIn, hourIn, list, longDay, mondayOf, monthDay, shortDay, WEEKDAYS } from "@/lib/format";
 import { type AgendaSession, useAgenda, useLevels, usePools } from "@/lib/queries";
 import { useSession } from "@/lib/session";
@@ -118,10 +118,10 @@ function SessionDetail({ session }: { session: AgendaSession }) {
   const started = useNow().getTime() >= Date.parse(session.startsAt) - 3_600_000;
   const change = useMutation({
     mutationFn: () => {
-      const args = { param: { clubId, id: session.id } };
+      const args = { params: { path: { clubId, id: session.id } } };
       return cancelled
-        ? ask(clubApi.sessions[":id"].restore.$post(args))
-        : ask(clubApi.sessions[":id"].cancel.$post(args));
+        ? ask(api.POST("/api/clubs/{clubId}/sessions/{id}/restore", args))
+        : ask(api.POST("/api/clubs/{clubId}/sessions/{id}/cancel", args));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["club", clubId, "sessions"] });
@@ -161,7 +161,7 @@ function SessionDetail({ session }: { session: AgendaSession }) {
         )}
         {!cancelled && started && (
           <Button asChild size="lg">
-            <Link href={`/lista/${session.id}`}>{session.recorded ? "Ver la lista" : "Pasar lista"}</Link>
+            <Link href={`/lista?id=${session.id}`}>{session.recorded ? "Ver la lista" : "Pasar lista"}</Link>
           </Button>
         )}
       </div>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loaded } from "@/components/common";
 import { BottomTabs, hasTabs, Sidebar } from "@/components/sidebar";
 import { Button } from "@/components/ui/button";
-import { backend } from "@/lib/backend";
+import { api, ask } from "@/lib/api";
 import { SessionProvider, useMe, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,7 @@ function useSignOut() {
   const router = useRouter();
   const queryClient = useQueryClient();
   return async () => {
-    await backend().auth.signOut();
+    await ask(api.POST("/api/auth/sign-out"));
     queryClient.clear();
     router.replace("/login");
   };

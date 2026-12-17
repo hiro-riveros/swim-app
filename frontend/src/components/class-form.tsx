@@ -9,12 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { addDays, dayIn, WEEKDAYS } from "@/lib/format";
 import { type SwimClass, useLevels, useMembers, usePools } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { classInput } from "@/shared/schemas";
+import { classInput } from "@/lib/schemas";
 
 export function NewClassDialog() {
   const [open, setOpen] = useState(false);
@@ -42,7 +42,7 @@ export function EditClassDialog({ swimClass }: { swimClass: SwimClass }) {
   const [open, setOpen] = useState(false);
   const { clubId } = useSession();
   const close = () => setOpen(false);
-  const args = { param: { clubId, id: swimClass.id } };
+  const args = { params: { path: { clubId, id: swimClass.id } } };
   const { name, hasHistory, finished } = swimClass;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -69,7 +69,7 @@ export function EditClassDialog({ swimClass }: { swimClass: SwimClass }) {
               success="Clase eliminada"
               destructive
               onSubmit={async () => {
-                await ask(clubApi.classes[":id"].$delete(args));
+                await ask(api.DELETE("/api/clubs/{clubId}/classes/{id}", args));
                 close();
               }}
             />
@@ -85,7 +85,7 @@ export function EditClassDialog({ swimClass }: { swimClass: SwimClass }) {
                 success="Clase terminada"
                 destructive
                 onSubmit={async () => {
-                  await ask(clubApi.classes[":id"].end.$post(args));
+                  await ask(api.POST("/api/clubs/{clubId}/classes/{id}/end", args));
                   close();
                 }}
               />
@@ -117,10 +117,10 @@ function ClassForm({ swimClass: initial, onDone }: { swimClass?: SwimClass; onDo
   const coachId = initial && (coaches.find((c) => c.id === initial.coachId)?.id ?? "");
 
   const save = useMutation({
-    mutationFn: (json: ReturnType<typeof classInput.parse>) =>
+    mutationFn: (body: ReturnType<typeof classInput.parse>) =>
       initial
-        ? ask(clubApi.classes[":id"].$put({ param: { clubId, id: initial.id }, json }))
-        : ask(clubApi.classes.$post({ param: { clubId }, json })),
+        ? ask(api.PUT("/api/clubs/{clubId}/classes/{id}", { params: { path: { clubId, id: initial.id } }, body }))
+        : ask(api.POST("/api/clubs/{clubId}/classes", { params: { path: { clubId } }, body })),
     onSuccess: ({ sessions }) => {
       queryClient.invalidateQueries({ queryKey: ["club", clubId] });
       const total = `${sessions} ${sessions === 1 ? "sesión" : "sesiones"}`;

@@ -6,7 +6,7 @@ import { levelColor, Field, Loaded, PageHeader } from "@/components/common";
 import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { useLevels } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 
@@ -19,7 +19,7 @@ export default function LevelsPage() {
   const levels = useLevels();
   const queryClient = useQueryClient();
   const reorder = useMutation({
-    mutationFn: (ids: string[]) => ask(clubApi.levels.order.$put({ param: { clubId }, json: { ids } })),
+    mutationFn: (ids: string[]) => ask(api.PUT("/api/clubs/{clubId}/levels/order", { params: { path: { clubId } }, body: { ids } })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["club", clubId] }),
   });
   const move = (rows: Level[], from: number, to: number) => {
@@ -36,7 +36,7 @@ export default function LevelsPage() {
           description="Se añade como el más avanzado. Después puedes moverlo."
           submit="Crear nivel"
           success="Nivel creado"
-          onSubmit={(form) => ask(clubApi.levels.$post({ param: { clubId }, json: nameIn(form) }))}
+          onSubmit={(form) => ask(api.POST("/api/clubs/{clubId}/levels", { params: { path: { clubId } }, body: nameIn(form) }))}
         >
           <Field label="Nombre">{(id) => <Input id={id} name="name" required maxLength={120} />}</Field>
         </FormDialog>
@@ -80,7 +80,7 @@ export default function LevelsPage() {
                     submit="Añadir objetivo"
                     success="Objetivo añadido"
                     onSubmit={(form) =>
-                      ask(clubApi.levels[":id"].skills.$post({ param: { clubId, id: level.id }, json: nameIn(form) }))
+                      ask(api.POST("/api/clubs/{clubId}/levels/{id}/skills", { params: { path: { clubId, id: level.id } }, body: nameIn(form) }))
                     }
                   >
                     <Field label="Qué debe lograr">
@@ -129,7 +129,7 @@ function EditLevel({ level }: { level: Level }) {
       title={`Editar ${level.name}`}
       submit="Guardar cambios"
       success="Nivel guardado"
-      onSubmit={(form) => ask(clubApi.levels[":id"].$patch({ param, json: nameIn(form) }))}
+      onSubmit={(form) => ask(api.PATCH("/api/clubs/{clubId}/levels/{id}", { params: { path: param }, body: nameIn(form) }))}
       footer={(close) => (
         <FormDialog
           trigger={<Button variant="destructive">Eliminar nivel</Button>}
@@ -139,7 +139,7 @@ function EditLevel({ level }: { level: Level }) {
           success="Nivel eliminado"
           destructive
           onSubmit={async () => {
-            await ask(clubApi.levels[":id"].$delete({ param }));
+            await ask(api.DELETE("/api/clubs/{clubId}/levels/{id}", { params: { path: param } }));
             close();
           }}
         />
@@ -168,7 +168,7 @@ function Skill({ skill }: { skill: Level["skills"][number] }) {
         description="Quienes ya lo lograron lo conservan."
         submit="Guardar cambios"
         success="Objetivo guardado"
-        onSubmit={(form) => ask(clubApi.levels.skills[":skillId"].$patch({ param, json: nameIn(form) }))}
+        onSubmit={(form) => ask(api.PATCH("/api/clubs/{clubId}/levels/skills/{skillId}", { params: { path: param }, body: nameIn(form) }))}
       >
         <Field label="Qué debe lograr">
           {(id) => <Input id={id} name="name" defaultValue={skill.name} required maxLength={120} />}
@@ -185,7 +185,7 @@ function Skill({ skill }: { skill: Level["skills"][number] }) {
         submit="Quitar objetivo"
         success="Objetivo quitado"
         destructive
-        onSubmit={() => ask(clubApi.levels.skills[":skillId"].$delete({ param }))}
+        onSubmit={() => ask(api.DELETE("/api/clubs/{clubId}/levels/skills/{skillId}", { params: { path: param } }))}
       />
     </li>
   );

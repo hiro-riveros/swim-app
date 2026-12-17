@@ -2,7 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { toast } from "sonner";
 import { Field, Loaded, PageHeader, Panel } from "@/components/common";
 import { FormDialog } from "@/components/form-dialog";
@@ -10,20 +11,29 @@ import { eventName, PlanPanel, SkillsPanel, Summary, TimesPanel, type Trial, Wee
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { dayIn, parseSwimTime, shortDay, STROKE_LABEL, swimTime } from "@/lib/format";
 import { useLevels, usePools, useProgress } from "@/lib/queries";
 import { useSession } from "@/lib/session";
-import { type Stroke, STROKES, timeTrialInput } from "@/shared/schemas";
+import { type Stroke, STROKES, timeTrialInput } from "@/lib/schemas";
 
+// El id va en la consulta: la web son archivos estáticos, sin rutas por persona.
 export default function SwimmerPage() {
-  const { id: memberId } = useParams<{ id: string }>();
+  return (
+    <Suspense>
+      <Swimmer />
+    </Suspense>
+  );
+}
+
+function Swimmer() {
+  const memberId = useSearchParams().get("id") ?? "";
   const { clubId } = useSession();
   const query = useProgress(memberId);
   const queryClient = useQueryClient();
   const toggleSkill = useMutation({
     mutationFn: ({ skillId, achieved }: { skillId: string; achieved: boolean }) =>
-      ask(clubApi.members[":memberId"].skills[":skillId"].$put({ param: { clubId, memberId, skillId }, json: { achieved } })),
+      ask(api.PUT("/api/clubs/{clubId}/members/{memberId}/skills/{skillId}", { params: { path: { clubId, memberId, skillId } }, body: { achieved } })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["club", clubId, "progress", memberId] }),
   });
 
@@ -85,7 +95,7 @@ function DeleteTrial({ memberId, trial }: { memberId: string; trial: Trial }) {
       success="Tiempo eliminado"
       destructive
       onSubmit={() =>
-        ask(clubApi.members[":memberId"]["time-trials"][":id"].$delete({ param: { clubId, memberId, id: trial.id } }))
+        ask(api.DELETE("/api/clubs/{clubId}/members/{memberId}/time-trials/{id}", { params: { path: { clubId, memberId, id: trial.id } } }))
       }
     />
   );
@@ -107,7 +117,7 @@ function ChangeLevel({ memberId, current }: { memberId: string; current: string 
       submit="Guardar nivel"
       success="Nivel actualizado"
       onSubmit={(form) =>
-        ask(clubApi.members[":id"].level.$post({ param: { clubId, id: memberId }, json: { levelId: String(form.get("levelId")) } }))
+        ask(api.POST("/api/clubs/{clubId}/members/{id}/level", { params: { path: { clubId, id: memberId } }, body: { levelId: String(form.get("levelId")) } }))
       }
     >
       <Field label="Nivel nuevo">
@@ -148,7 +158,7 @@ function NewTrial({ memberId }: { memberId: string }) {
           timeMs,
         });
         if (!parsed.success) throw new Error(parsed.error.issues[0].message);
-        await ask(clubApi.members[":memberId"]["time-trials"].$post({ param: { clubId, memberId }, json: parsed.data }));
+        await ask(api.POST("/api/clubs/{clubId}/members/{memberId}/time-trials", { params: { path: { clubId, memberId } }, body: parsed.data }));
         toast.dismiss();
       }}
     >

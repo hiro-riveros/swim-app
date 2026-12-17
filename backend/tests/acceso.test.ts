@@ -53,7 +53,7 @@ describe("entrar y salir", () => {
   it("responde lo mismo si falla la clave o si el correo no tiene cuenta", async () => {
     const wrong = await anonymous("POST", "/auth/sign-in", { email: account.email, password: "clave-equivocada" });
     const nobody = await anonymous("POST", "/auth/sign-in", { email: `x${account.email}`, password: "clave-equivocada" });
-    expect(wrong).toEqual({ status: 401, body: { error: "Correo o clave incorrectos" } });
+    expect(wrong).toEqual({ status: 401, body: { error: "El correo o la clave no coinciden" } });
     expect(nobody).toEqual(wrong);
   });
 

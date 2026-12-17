@@ -1,6 +1,6 @@
 // Fotografía las pantallas con los datos de demostración y las guarda en
-// capturas/, una carpeta por fase del desarrollo. Solo mira: abre formularios,
-// pero no guarda nada. Necesita `npm run local` en marcha.
+// capturas/, una carpeta por fase del desarrollo. Solo mira: abre formularios, pero
+// no cambia datos. Necesita la app de `docker compose up` y los de `npm run seed`.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
 
@@ -14,10 +14,12 @@ const PHASES = {
   7: { dir: "fase-7-gestion", title: "Fase 7: editar clases, piscinas, fichas y clubs" },
   8: { dir: "fase-8-planes-y-niveles", title: "Fase 8: editar planes y niveles" },
   9: { dir: "fase-9-diseno", title: "Fase 9: barra lateral y colores cálidos" },
+  10: { dir: "fase-10-go-docker", title: "Fases 10 a 12: servidor en Go y Docker" },
 };
 type Phase = keyof typeof PHASES;
 
-const baseURL = "http://localhost:3000";
+const baseURL = "http://localhost:8090";
+const mailpit = "http://localhost:8035";
 const password = readFileSync("../.secrets/demo_password", "utf8").trim();
 const browser = await chromium.launch({ channel: "chrome" });
 const taken: { phase: string; file: string; caption: string }[] = [];
@@ -181,6 +183,23 @@ const closeDialog = async (page: Page) => {
   await shot(5, "nadador-plan", "Nadador: su plan y lo que lleva hecho");
   await go("Mi progreso");
   await shot(4, "nadador-progreso", "Nadador: evolución de tiempos, metros y habilidades");
+}
+{
+  // El recorrido de la clave, con el servidor en Go y los correos en Mailpit.
+  const { page, shot } = await open(null);
+  const email = "nadador@demo.example";
+  await shot(10, "entrar", "La web, servida por Go desde Docker en localhost:8090", false);
+  await page.getByRole("link", { name: "Crea una nueva" }).click();
+  await page.getByRole("heading", { name: "Crear una clave nueva" }).waitFor();
+  await page.getByLabel("Correo").fill(email);
+  await page.getByRole("button", { name: "Enviarme el enlace" }).click();
+  await page.getByText("recibirás un enlace").waitFor();
+  await shot(10, "enlace-pedido", "Pedir un enlace responde lo mismo exista o no la cuenta", false);
+  await page.waitForTimeout(1000);
+  const { messages } = await (await page.request.get(`${mailpit}/api/v1/search?query=to:${email}`)).json();
+  await page.goto(`${mailpit}/view/${messages[0].ID}`);
+  await page.getByText("/clave?token=").first().waitFor();
+  await shot(10, "correo", "El correo con el enlace, en Mailpit (localhost:8035): nada sale de tu equipo", false);
 }
 await browser.close();
 

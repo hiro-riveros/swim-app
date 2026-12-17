@@ -4,10 +4,10 @@ import { Field, Loaded, PageHeader } from "@/components/common";
 import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { usePools } from "@/lib/queries";
 import { useSession } from "@/lib/session";
-import { poolInput } from "@/shared/schemas";
+import { poolInput } from "@/lib/schemas";
 
 type Pool = NonNullable<ReturnType<typeof usePools>["data"]>[number];
 
@@ -22,7 +22,7 @@ export default function PoolsPage() {
           title="Añadir piscina"
           submit="Crear piscina"
           success="Piscina creada"
-          onSubmit={(form) => ask(clubApi.pools.$post({ param: { clubId }, json: readPool(form) }))}
+          onSubmit={(form) => ask(api.POST("/api/clubs/{clubId}/pools", { params: { path: { clubId } }, body: readPool(form) }))}
         >
           <PoolFields />
         </FormDialog>
@@ -65,7 +65,7 @@ function EditPool({ pool }: { pool: Pool }) {
       description="Si una clase en curso quedara fuera del horario o sin pista, te avisaremos y no se guardará nada."
       submit="Guardar cambios"
       success="Piscina guardada"
-      onSubmit={(form) => ask(clubApi.pools[":id"].$put({ param, json: readPool(form) }))}
+      onSubmit={(form) => ask(api.PUT("/api/clubs/{clubId}/pools/{id}", { params: { path: param }, body: readPool(form) }))}
       footer={(close) => (
         <FormDialog
           trigger={<Button variant="destructive">Eliminar piscina</Button>}
@@ -75,7 +75,7 @@ function EditPool({ pool }: { pool: Pool }) {
           success="Piscina eliminada"
           destructive
           onSubmit={async () => {
-            await ask(clubApi.pools[":id"].$delete({ param }));
+            await ask(api.DELETE("/api/clubs/{clubId}/pools/{id}", { params: { path: param } }));
             close();
           }}
         />

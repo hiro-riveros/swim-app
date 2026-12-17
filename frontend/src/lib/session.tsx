@@ -2,8 +2,8 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import type { Role } from "@/shared/schemas";
-import { ask, client } from "./api";
+import type { Role } from "@/lib/schemas";
+import { api, ask } from "./api";
 
 type Membership = {
   clubId: string;
@@ -18,7 +18,7 @@ type Session = Membership & { memberships: Membership[]; switchClub: (clubId: st
 const SessionContext = createContext<Session | null>(null);
 const STORAGE_KEY = "swim-app.club";
 
-export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => ask(client.api.me.$get()) });
+export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => ask(api.GET("/api/me")) });
 
 export function SessionProvider({ memberships, children }: { memberships: Membership[]; children: React.ReactNode }) {
   const queryClient = useQueryClient();

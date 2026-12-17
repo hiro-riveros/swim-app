@@ -7,22 +7,15 @@ import { AuthCard } from "@/components/auth-card";
 import { Field } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { backend } from "@/lib/backend";
+import { api, ask } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const signIn = useMutation({
-    mutationFn: async (form: FormData) => {
-      const { error } = await backend().auth.signIn.email({
-        email: String(form.get("email")),
-        password: String(form.get("password")),
-      });
-      if (error) {
-        throw new Error(
-          error.status === 401 ? "El correo o la clave no coinciden" : "No se pudo entrar. Inténtalo de nuevo.",
-        );
-      }
+    mutationFn: (form: FormData) => {
+      const body = { email: String(form.get("email")), password: String(form.get("password")) };
+      return ask(api.POST("/api/auth/sign-in", { body }));
     },
     onSuccess: () => {
       queryClient.clear();

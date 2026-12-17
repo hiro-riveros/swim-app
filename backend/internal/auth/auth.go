@@ -40,9 +40,9 @@ type User struct {
 
 var (
 	ErrBadEmail           = errors.New("Correo no válido")
-	ErrInvalidCredentials = errors.New("Correo o clave incorrectos")
+	ErrInvalidCredentials = errors.New("El correo o la clave no coinciden")
 	ErrTooManyAttempts    = errors.New("Demasiados intentos. Espera unos minutos y vuelve a intentarlo.")
-	ErrInvalidReset       = errors.New("El enlace no es válido o ya caducó. Pide uno nuevo.")
+	ErrInvalidReset       = errors.New("El enlace no es válido o caducó. Pide uno nuevo.")
 	errNoSession          = errors.New("sesión inexistente o caducada")
 )
 

@@ -8,8 +8,10 @@ import { ApiError } from "@/lib/api";
 
 const onError = (error: Error) => {
   // La sesión caducó: recarga completa, para no dejar datos de nadie en memoria.
+  // Al entrar, un 401 es que la clave no es correcta.
+  const expired = error instanceof ApiError && error.status === 401 && window.location.pathname !== "/login";
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  if (error instanceof ApiError && error.status === 401) window.location.assign("/login");
+  if (expired) window.location.assign("/login");
 };
 
 export function Providers({ children }: { children: React.ReactNode }) {

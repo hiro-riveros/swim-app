@@ -1,9 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { createServerAdmin } from "@aws-amplifygen3/auth-js/server";
 import { type Browser, expect, test } from "@playwright/test";
 
 const password = process.env.DEMO_PASSWORD ?? readFileSync("../.secrets/demo_password", "utf8").trim();
+const mailpit = "http://localhost:8035";
+
+/** Limpia en la base lo que no se puede borrar desde la web. */
+const sql = (statement: string) =>
+  execFileSync("docker", ["compose", "exec", "-T", "db", "psql", "-U", "swim", "-d", "swim", "-v", "ON_ERROR_STOP=1", "-c", statement]);
 
 async function enter(browser: Browser, email: string) {
   const page = await (await browser.newContext()).newPage();
@@ -99,11 +103,7 @@ test("de crear la clase a ver el progreso", async ({ browser }) => {
 });
 
 test("una persona nueva recibe su correo, crea su clave y entra", async ({ browser }) => {
-  test.skip(Boolean(process.env.E2E_URL), "Solo en local: en la nube el correo es real");
-  const status = (path: string) =>
-    execFileSync("aws", ["amplifygen3", "local", "status", "--output", "text", "--query", path], { encoding: "utf8" }).trim();
-  const mailpit = status("data.mail.ui");
-  // Dirección única: solo se envía un enlace por minuto a cada una.
+  // Dirección única: cada una recibe pocos enlaces seguidos.
   const email = `nueva-${Date.now()}@prueba.test`;
   const name = "Persona de Prueba";
 
@@ -145,9 +145,7 @@ test("una persona nueva recibe su correo, crea su clave y entra", async ({ brows
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page.getByRole("heading", { name: "Mi semana" })).toBeVisible({ timeout: 30_000 });
   } finally {
-    const auth = createServerAdmin({ baseUrl: `${status("data.endpoint")}/auth` });
-    const { data } = await auth.listUsers({ search: { field: "email", value: email } });
-    for (const user of data.users) await auth.deleteUser({ userId: user.id });
+    sql(`delete from auth.users where email = '${email}'`);
   }
 });
 
@@ -207,7 +205,6 @@ test("la administración corrige clases, piscinas, fichas y clubs", async ({ bro
   await expect(admin.getByRole("link", { name: "Tomás Araya Pérez" })).toHaveCount(0);
 
   // Un club nuevo empieza vacío, y se puede volver al anterior.
-  test.skip(Boolean(process.env.E2E_URL), "Solo en local: el club de prueba se borra por la terminal");
   const name = `Club de prueba ${Date.now()}`;
   try {
     await admin.getByRole("link", { name: "Clubs" }).click();
@@ -220,7 +217,7 @@ test("la administración corrige clases, piscinas, fichas y clubs", async ({ bro
     await admin.getByRole("button", { name: "Entrar en Club Natación Demo" }).click();
     await expect(admin.getByRole("heading", { name: "Piscina Olímpica" })).toBeVisible();
   } finally {
-    execFileSync("aws", ["amplifygen3", "local", "db", "query", `delete from clubs where name = '${name}'`]);
+    sql(`delete from clubs where name = '${name}'`);
   }
 });
 

@@ -188,7 +188,7 @@ describe("piscinas, personas y clubs", () => {
 
   it("elimina a una persona con su historial y su cuenta", async () => {
     const { swimmer } = club;
-    expect(await club.admin.call("DELETE", `/members/${swimmer.id}`)).toMatchObject({ status: 200, body: { accountLeft: false } });
+    expect(await club.admin.call("DELETE", `/members/${swimmer.id}`)).toMatchObject({ status: 200 });
     expect((await db.query("select * from members where id = $1", [swimmer.id])).rows).toEqual([]);
     expect((await db.query("select * from auth.users where id = $1", [swimmer.userId])).rows).toEqual([]);
     expect((await swimmer.raw("GET", "/me")).status).toBe(401);

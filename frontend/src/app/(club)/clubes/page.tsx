@@ -7,10 +7,10 @@ import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { ask, client, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { ROLE_LABEL, TIMEZONE_LABEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { clubInput, TIMEZONES } from "@/shared/schemas";
+import { clubInput, TIMEZONES } from "@/lib/schemas";
 
 export default function ClubsPage() {
   const { clubId, memberships, switchClub } = useSession();
@@ -29,7 +29,7 @@ export default function ClubsPage() {
           onSubmit={async (form) => {
             const parsed = clubInput.safeParse({ name: form.get("name"), timezone: form.get("timezone") });
             if (!parsed.success) throw new Error(parsed.error.issues[0].message);
-            const club = await ask(client.api.clubs.$post({ json: parsed.data }));
+            const club = await ask(api.POST("/api/clubs", { body: parsed.data }));
             await refresh();
             switchClub(club.id);
             router.push("/instalaciones");
@@ -68,7 +68,7 @@ export default function ClubsPage() {
                   submit="Guardar cambios"
                   success="Nombre guardado"
                   onSubmit={async (form) => {
-                    await ask(clubApi.$patch({ param: { clubId: m.clubId }, json: { name: String(form.get("name")) } }));
+                    await ask(api.PATCH("/api/clubs/{clubId}", { params: { path: { clubId: m.clubId } }, body: { name: String(form.get("name")) } }));
                     await refresh();
                   }}
                 >

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Empty, Loaded, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -10,18 +10,27 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { ATTENDANCE_LABEL, dayIn, hourIn, longDay, meters } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { ATTENDANCE, type AttendanceStatus } from "@/shared/schemas";
+import { ATTENDANCE, type AttendanceStatus } from "@/lib/schemas";
 
+// El id va en la consulta: la web son archivos estáticos, sin rutas por sesión.
 export default function RollCallPage() {
-  const { id } = useParams<{ id: string }>();
+  return (
+    <Suspense>
+      <SessionRoll />
+    </Suspense>
+  );
+}
+
+function SessionRoll() {
+  const id = useSearchParams().get("id") ?? "";
   const { clubId, timezone } = useSession();
   const query = useQuery({
     queryKey: ["club", clubId, "attendance", id],
-    queryFn: () => ask(clubApi.sessions[":id"].attendance.$get({ param: { clubId, id } })),
+    queryFn: () => ask(api.GET("/api/clubs/{clubId}/sessions/{id}/attendance", { params: { path: { clubId, id } } })),
     // Se edita en pantalla: refrescar por detrás pisaría lo que se está marcando.
     staleTime: Infinity,
     gcTime: 0,
@@ -111,9 +120,7 @@ function RollCall({ sessionId, roster }: { sessionId: string; roster: Person[] }
   const save = useMutation({
     mutationFn: () =>
       ask(
-        clubApi.sessions[":id"].attendance.$put({
-          param: { clubId, id: sessionId },
-          json: {
+        api.PUT("/api/clubs/{clubId}/sessions/{id}/attendance", { params: { path: { clubId, id: sessionId } }, body: {
             entries: roster.flatMap((p) => {
               const e = entries[p.memberId];
               if (!e.status) return [];
@@ -126,8 +133,7 @@ function RollCall({ sessionId, roster }: { sessionId: string; roster: Person[] }
                 planWorkoutId: e.planWorkoutId,
               };
             }),
-          },
-        }),
+          } }),
       ),
     onSuccess: () => {
       setDirty(false);

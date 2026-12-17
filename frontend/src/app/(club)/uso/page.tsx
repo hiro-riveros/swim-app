@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Loaded, PageHeader, Panel } from "@/components/common";
 import { useNow } from "@/components/pool-board";
 import { NativeSelect } from "@/components/ui/native-select";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { addDays, dayIn, mondayOf, shortDay } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ export default function UsagePage() {
   const { from, to } = ranges[key];
   const usage = useQuery({
     queryKey: ["club", clubId, "sessions", "usage", from, to],
-    queryFn: () => ask(clubApi.reports["lane-usage"].$get({ param: { clubId }, query: { from, to } })),
+    queryFn: () => ask(api.GET("/api/clubs/{clubId}/reports/lane-usage", { params: { path: { clubId }, query: { from, to } } })),
     placeholderData: (previous) => previous,
   });
 

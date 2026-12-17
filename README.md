@@ -9,9 +9,6 @@ frontend/   Web en React y Next.js 16
 
 Todo corre en tu equipo con Docker. No hace falta ninguna cuenta en la nube.
 
-> **En curso:** la API en Go está completa, pero la web todavía no está conectada a ella. `localhost:8090` responde solo
-> la API hasta que termine la fase 12.
-
 ## Arrancar
 
 Con Docker en marcha:
@@ -38,15 +35,24 @@ Necesitas [mise](https://mise.jdx.dev), que instala las versiones de Go y Node d
 
 ```sh
 mise install
+docker compose stop app                 # libera el puerto 8090
 docker compose up -d db mail
-cd backend && go run ./cmd/swim serve
+(cd backend && go run ./cmd/swim serve) # la API, en el 8090
+(cd frontend && npm install && npm run dev)  # en otra terminal: la web, en http://localhost:3000
 ```
+
+La web de desarrollo reenvía `/api` a Go. En la imagen de Docker no hay Node: la web se compila a archivos estáticos que
+sirve el propio servidor.
 
 | Dónde | Comando | Qué hace |
 |---|---|---|
 | `backend/` | `go test ./...` | Pruebas internas: claves, sesiones, límites y errores |
 | `backend/tests/` | `npm install`, `npm test` | Pruebas de la API por HTTP. Compilan y arrancan su propio servidor |
-| `frontend/` | `npm install`, `npm run typecheck`, `npm run lint` | Tipos y estilo de la web |
+| `frontend/` | `npm run test:e2e` | Recarga la demo y recorre con Chrome la app de Docker |
+| `frontend/` | `npm run typecheck`, `npm run lint` | Tipos y estilo de la web |
+| `frontend/` | `npm run api:types` | Regenera los tipos tras cambiar la API en Go. `typecheck` también lo hace |
+| `frontend/` | `npm run capturas` | Fotografía las pantallas con la demo en `capturas/`, por fase (fuera de git) |
+| `frontend/` | `npm run video` | Graba el recorrido de venta en `capturas/video/` (fuera de git). Necesita ffmpeg y vuelve a cargar la demo al terminar |
 
 Para probar la imagen de Docker en vez del código actual: `API_URL=http://localhost:8090 npm test`.
 
@@ -65,7 +71,7 @@ backend/
 frontend/
   src/app/(club)/  las pantallas
   src/components/  piezas comunes; pool-board.tsx es la agenda
-  src/shared/      reglas de los formularios
+  src/lib/         cliente de la API, sesión, formatos y reglas de los formularios
   e2e/             recorridos con Chrome
 ```
 

@@ -49,14 +49,6 @@ type memberPatchInput struct {
 	}
 }
 
-type memberDeletedOutput struct {
-	Body struct {
-		ID string `json:"id"`
-		// Siempre false: la ficha y la cuenta se borran en la misma transacción.
-		AccountLeft bool `json:"accountLeft"`
-	}
-}
-
 type accountInput struct {
 	MemberPath
 	Body struct {
@@ -146,7 +138,7 @@ func (s *Server) memberRoutes(api huma.API) {
 
 	// Borra a una persona con todo su historial, y su cuenta de acceso si no la
 	// usa en otro club. No se puede deshacer.
-	clubRoute(s, api, http.MethodDelete, "/members/{id}", 200, adminOnly, func(ctx context.Context, in *MemberPath) (*memberDeletedOutput, error) {
+	clubRoute(s, api, http.MethodDelete, "/members/{id}", 200, adminOnly, func(ctx context.Context, in *MemberPath) (*idOutput, error) {
 		if err := ids("Miembro", &in.ID); err != nil {
 			return nil, err
 		}
@@ -154,9 +146,7 @@ func (s *Server) memberRoutes(api huma.API) {
 		if in.ID == me.ID {
 			return nil, conflict("No puedes eliminar tu propia ficha")
 		}
-		out := &memberDeletedOutput{}
-		out.Body.ID = in.ID
-		return out, db.Tx(ctx, s.DB, func(tx pgx.Tx) error { return deleteMember(ctx, tx, club.ID, in.ID) })
+		return idOf(in.ID), db.Tx(ctx, s.DB, func(tx pgx.Tx) error { return deleteMember(ctx, tx, club.ID, in.ID) })
 	})
 
 	// Crea la cuenta de acceso de una ficha, sin clave. La persona la fija desde

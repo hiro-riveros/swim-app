@@ -16,7 +16,7 @@ import (
 
 // Comprobaciones de los datos de entrada que llevan mensaje propio. Los límites
 // sin mensaje (mínimos, máximos, opciones) van en las etiquetas de cada campo.
-// Son las mismas reglas que los formularios: frontend/src/shared/schemas.ts.
+// Son las mismas reglas que los formularios: frontend/src/lib/schemas.ts.
 
 var (
 	idPattern   = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)

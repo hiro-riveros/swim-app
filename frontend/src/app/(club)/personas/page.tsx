@@ -10,12 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
 import { useLevels, useMembers } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { type Role, ROLES } from "@/shared/schemas";
+import { type Role, ROLES } from "@/lib/schemas";
 
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -29,7 +29,7 @@ export default function PeoplePage() {
   const queryClient = useQueryClient();
   const setActive = useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
-      ask(clubApi.members[":id"].$patch({ param: { clubId, id }, json: { active } })),
+      ask(api.PATCH("/api/clubs/{clubId}/members/{id}", { params: { path: { clubId, id } }, body: { active } })),
     onSuccess: (_, { active }) => {
       queryClient.invalidateQueries({ queryKey: ["club", clubId, "members"] });
       toast.success(active ? "Ficha activada" : "Ficha desactivada. Ya no puede entrar al club.");
@@ -76,7 +76,7 @@ export default function PeoplePage() {
                     <TableRow key={m.id}>
                       <TableCell className={cn("pl-4 text-base font-medium", !m.active && "text-muted-foreground")}>
                         {m.role === "swimmer" ? (
-                          <Link href={`/personas/${m.id}`} className="underline decoration-input underline-offset-4 hover:decoration-primary">
+                          <Link href={`/personas/ficha?id=${m.id}`} className="underline decoration-input underline-offset-4 hover:decoration-primary">
                             {m.fullName}
                           </Link>
                         ) : (
@@ -133,10 +133,7 @@ function NewMember() {
       success="Ficha creada"
       onSubmit={(form) =>
         ask(
-          clubApi.members.$post({
-            param: { clubId },
-            json: { fullName: String(form.get("fullName")), role, levelId: String(form.get("levelId") ?? "") || null },
-          }),
+          api.POST("/api/clubs/{clubId}/members", { params: { path: { clubId } }, body: { fullName: String(form.get("fullName")), role, levelId: String(form.get("levelId") ?? "") || null } }),
         )
       }
     >
@@ -184,7 +181,7 @@ function EditMember({ id, name, isSelf }: { id: string; name: string; isSelf: bo
       submit="Guardar cambios"
       success="Ficha guardada"
       onSubmit={(form) =>
-        ask(clubApi.members[":id"].$patch({ param, json: { fullName: String(form.get("fullName")) } }))
+        ask(api.PATCH("/api/clubs/{clubId}/members/{id}", { params: { path: param }, body: { fullName: String(form.get("fullName")) } }))
       }
       footer={
         isSelf
@@ -199,9 +196,8 @@ function EditMember({ id, name, isSelf }: { id: string; name: string; isSelf: bo
                 destructive
                 onSubmit={async (form) => {
                   if (String(form.get("confirm")).trim() !== name) throw new Error(`Escribe «${name}» para confirmar`);
-                  const { accountLeft } = await ask(clubApi.members[":id"].$delete({ param }));
+                  await ask(api.DELETE("/api/clubs/{clubId}/members/{id}", { params: { path: param } }));
                   close();
-                  if (accountLeft) toast.warning("Su cuenta de acceso no se pudo borrar. Ya no entra en ningún club.");
                 }}
               >
                 <Field label={`Para confirmar, escribe «${name}»`}>
@@ -232,7 +228,7 @@ function NewAccount({ id, name }: { id: string; name: string }) {
       submit="Crear cuenta"
       success="Cuenta creada. Avísale de que ya puede crear su clave."
       onSubmit={(form) =>
-        ask(clubApi.members[":id"].account.$post({ param: { clubId, id }, json: { email: String(form.get("email")) } }))
+        ask(api.POST("/api/clubs/{clubId}/members/{id}/account", { params: { path: { clubId, id } }, body: { email: String(form.get("email")) } }))
       }
     >
       <Field label="Correo">{(fid) => <Input id={fid} name="email" type="email" required />}</Field>

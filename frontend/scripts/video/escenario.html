@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- El escenario del video: la app de verdad va en el iframe; alrededor, el texto, el cursor y las pistas que abren y cierran. -->
+<html lang="es-CL" class="{{FUENTES}}">
+  <head>
+    <meta charset="utf-8" />
+    {{ESTILOS}}
+    <style>
+      :root {
+        --ciruela: #3b1428;
+        --tinta: #2b1220;
+        --crema: #fcf7f3;
+        --sol: #ffbf5e;
+        --suave: cubic-bezier(0.65, 0, 0.25, 1);
+      }
+      * { box-sizing: border-box; margin: 0; }
+      body { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--font-figtree); background: var(--ciruela); color: var(--crema); }
+      body[data-fondo="sol"] { background: var(--sol); color: var(--tinta); }
+      body[data-fondo="granate"] { background: #a83244; color: #fff; }
+
+      #texto { position: absolute; font-family: var(--font-gabarito); font-weight: 600; text-wrap: balance; transition: opacity 0.22s, translate 0.45s var(--suave); }
+      #texto.fuera { opacity: 0; translate: 0 18px; transition-duration: 0.18s; }
+      #rol { position: absolute; font-weight: 600; }
+      #marco { position: absolute; overflow: hidden; background: #fcf7f3; box-shadow: 0 30px 70px rgb(43 18 32 / 0.32); }
+      iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; transition: transform 1s var(--suave); }
+
+      /* Ordenador: la ventana sale por abajo y deja arriba una línea de texto grande. */
+      [data-plano="escritorio"] #texto { left: 120px; right: 480px; top: 0; height: 160px; display: flex; align-items: center; font-size: 60px; line-height: 1.05; text-wrap: nowrap; }
+      [data-plano="escritorio"] #rol { right: 120px; top: 0; height: 160px; display: flex; align-items: center; font-size: 32px; }
+      [data-plano="escritorio"] #marco { left: 120px; top: 160px; width: 1680px; height: 930px; border-radius: 26px 26px 0 0; }
+
+      /* Móvil: el texto a la izquierda, muy grande, y el teléfono a la derecha. */
+      [data-plano="movil"] #texto { left: 150px; width: 860px; top: 372px; font-size: 92px; line-height: 1.04; }
+      [data-plano="movil"] #rol { left: 154px; top: 300px; font-size: 38px; color: var(--sol); }
+      [data-plano="movil"] #marco { left: 1150px; top: 46px; width: 572px; height: 988px; border: 12px solid #1d0913; border-radius: 62px; }
+
+      /* Portada y cierre. */
+      [data-plano="rotulo"] :is(#marco, #rol, #texto) { display: none; }
+      #portada { position: absolute; inset: 0; display: none; padding: 520px 150px 0; }
+      [data-plano="rotulo"] #portada { display: block; }
+      #portada > * { opacity: 0; translate: 0 26px; transition: opacity 0.5s, translate 0.7s var(--suave); }
+      #portada.dentro > * { opacity: 1; translate: 0 0; }
+      #portada.dentro > :nth-child(2) { transition-delay: 0.14s; }
+      #portada h1 { font-family: var(--font-gabarito); font-size: 132px; line-height: 1; font-weight: 700; color: #fff; text-wrap: balance; }
+      #portada p { margin-top: 34px; max-width: 1400px; font-size: 50px; line-height: 1.25; text-wrap: balance; }
+      #portada small { position: absolute; left: 150px; bottom: 84px; font-size: 30px; opacity: 0; color: #f3dcd3; }
+
+      #cursor { position: absolute; left: 0; top: 0; transform: translate(1100px, 860px); z-index: 5; pointer-events: none; transition: transform 0.75s var(--suave), opacity 0.25s; }
+      #cursor.oculto { opacity: 0; }
+      #cursor svg { display: block; width: 50px; filter: drop-shadow(0 3px 5px rgb(43 18 32 / 0.4)); transition: scale 0.12s; transform-origin: 0 0; }
+      #cursor i { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 5px solid #bb3e17; opacity: 0; }
+      #cursor.clic svg { scale: 0.86; }
+      [data-plano="movil"] #cursor svg { display: none; }
+      [data-plano="movil"] #cursor i { opacity: 0.85; border: 3px solid #fff; background: rgb(187 62 23 / 0.5); box-shadow: 0 2px 10px rgb(43 18 32 / 0.4); transition: scale 0.12s; }
+      [data-plano="movil"] #cursor.clic i { scale: 0.72; }
+
+      /* Las cuatro pistas del logo: llenan la pantalla entre escenas y se recogen en la marca. */
+      #pistas { position: absolute; left: 0; top: 0; z-index: 10; display: flex; width: 1920px; height: 1080px; overflow: hidden; pointer-events: none; }
+      #pistas span { flex: 1; margin-right: -1px; }
+      #pistas span:nth-child(1) { background: #ffd88c; }
+      #pistas span:nth-child(2) { background: #ffb055; }
+      #pistas span:nth-child(3) { background: #f07f4a; }
+      #pistas span:nth-child(4) { background: #b93b4c; margin-right: 0; }
+    </style>
+  </head>
+  <body data-plano="{{PLANO}}" data-fondo="{{FONDO}}">
+    <p id="rol">{{ROL}}</p>
+    <p id="texto" class="fuera"></p>
+    <div id="marco"></div>
+    <div id="portada"></div>
+    <div id="cursor" class="oculto">
+      <i></i>
+      <svg viewBox="0 0 24 30"><path d="M2 2v22l5.6-5.2 3.9 8.8 4-1.8-3.9-8.6H19z" fill="#3b1428" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" /></svg>
+    </div>
+    <div id="pistas"><span></span><span></span><span></span><span></span></div>
+    <script>
+      const $ = (selector) => document.querySelector(selector);
+      const lanes = [...document.querySelectorAll("#pistas span")];
+      const easing = "cubic-bezier(0.7, 0, 0.2, 1)";
+      const all = (animations) => Promise.all(animations.map((a) => a.finished));
+      const swim = (from, to) =>
+        all(lanes.map((l, i) => l.animate({ translate: [from, to] }, { duration: 620, delay: i * 80, easing, fill: "both" })));
+      const MARK = { left: "150px", top: "290px", width: "168px", height: "168px", borderRadius: "40px" };
+      const FULL = { left: "0px", top: "0px", width: "1920px", height: "1080px", borderRadius: "0px" };
+      const resize = (from, to) => $("#pistas").animate([from, to], { duration: 900, easing, fill: "both" }).finished;
+
+      window.stage = {
+        open: () => swim("0 0", "0 -101%"),
+        close: () => swim("0 101%", "0 0"),
+        toMark: () => resize(FULL, MARK),
+        fromMark: () => resize(MARK, FULL),
+      };
+    </script>
+  </body>
+</html>

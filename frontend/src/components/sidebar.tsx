@@ -26,7 +26,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ROLE_LABEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import type { Role } from "@/shared/schemas";
+import type { Role } from "@/lib/schemas";
 
 type Item = { href: string; label: string; icon: LucideIcon };
 

@@ -20,6 +20,3 @@ coverage/
 .env*
 .DS_Store
 npm-debug.log*
-
-# Estado local de Amplify, hasta retirarlo en la fase 12
-/amplify.local.json

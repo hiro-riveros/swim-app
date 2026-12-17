@@ -7,7 +7,7 @@ import { Empty, LevelTag, Loaded, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
-import { ask, clubApi } from "@/lib/api";
+import { api, ask } from "@/lib/api";
 import { list, shortDay, WEEKDAYS } from "@/lib/format";
 import { type SwimClass, useClasses, useLevels, useMembers } from "@/lib/queries";
 import { useSession } from "@/lib/session";
@@ -98,18 +98,18 @@ function Enrollments({ swimClass }: { swimClass: SwimClass }) {
   const swimmers = useMembers("swimmer").data ?? [];
   const key = ["club", clubId, "enrollments", swimClass.id];
   const param = { clubId, id: swimClass.id };
-  const enrolled = useQuery({ queryKey: key, queryFn: () => ask(clubApi.classes[":id"].enrollments.$get({ param })) });
+  const enrolled = useQuery({ queryKey: key, queryFn: () => ask(api.GET("/api/clubs/{clubId}/classes/{id}/enrollments", { params: { path: param } })) });
   const refresh = () => {
     setMemberId("");
     for (const k of ["enrollments", "classes", "sessions"]) queryClient.invalidateQueries({ queryKey: ["club", clubId, k] });
   };
   const add = useMutation({
-    mutationFn: () => ask(clubApi.classes[":id"].enrollments.$post({ param, json: { memberId } })),
+    mutationFn: () => ask(api.POST("/api/clubs/{clubId}/classes/{id}/enrollments", { params: { path: param }, body: { memberId } })),
     onSuccess: refresh,
   });
   const remove = useMutation({
     mutationFn: (id: string) =>
-      ask(clubApi.classes[":id"].enrollments[":memberId"].$delete({ param: { ...param, memberId: id } })),
+      ask(api.DELETE("/api/clubs/{clubId}/classes/{id}/enrollments/{memberId}", { params: { path: { ...param, memberId: id } } })),
     onSuccess: refresh,
   });
   const inClass = new Set(enrolled.data?.map((e) => e.memberId));

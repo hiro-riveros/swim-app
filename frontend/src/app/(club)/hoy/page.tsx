@@ -48,7 +48,7 @@ export default function TodayPage() {
                           </span>
                         </span>
                         <Button asChild variant="outline" size="lg">
-                          <Link href={`/lista/${s.id}`}>Pasar lista</Link>
+                          <Link href={`/lista?id=${s.id}`}>Pasar lista</Link>
                         </Button>
                       </li>
                     ))}
@@ -94,7 +94,7 @@ function TodayCard({ session: s, canRecord }: { session: AgendaSession; canRecor
       </div>
       {canRecord ? (
         <Button asChild className="h-12 text-base" variant={s.recorded ? "outline" : "default"}>
-          <Link href={`/lista/${s.id}`}>{s.recorded ? "Corregir la lista" : "Pasar lista"}</Link>
+          <Link href={`/lista?id=${s.id}`}>{s.recorded ? "Corregir la lista" : "Pasar lista"}</Link>
         </Button>
       ) : (
         <p className="text-sm text-muted-foreground">Podrás pasar lista una hora antes de empezar.</p>

@@ -9,7 +9,7 @@ import { AuthCard } from "@/components/auth-card";
 import { Field } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { backend } from "@/lib/backend";
+import { api, ask } from "@/lib/api";
 
 export default function PasswordPage() {
   return (
@@ -28,13 +28,8 @@ function PasswordForm() {
 
 function RequestLink() {
   const request = useMutation({
-    mutationFn: async (form: FormData) => {
-      const { error } = await backend().auth.requestPasswordReset({
-        email: String(form.get("email")),
-        redirectTo: `${location.origin}/clave`,
-      });
-      if (error) throw new Error("No se pudo enviar el correo. Inténtalo de nuevo.");
-    },
+    mutationFn: (form: FormData) =>
+      ask(api.POST("/api/auth/request-password-reset", { body: { email: String(form.get("email")) } })),
   });
   if (request.isSuccess) {
     return (
@@ -69,10 +64,8 @@ function RequestLink() {
 function NewPassword({ token }: { token: string }) {
   const router = useRouter();
   const save = useMutation({
-    mutationFn: async (form: FormData) => {
-      const { error } = await backend().auth.resetPassword({ token, newPassword: String(form.get("password")) });
-      if (error) throw new Error("El enlace no es válido o caducó. Pide uno nuevo.");
-    },
+    mutationFn: (form: FormData) =>
+      ask(api.POST("/api/auth/reset-password", { body: { token, newPassword: String(form.get("password")) } })),
     onSuccess: () => {
       toast.success("Clave guardada. Ya puedes entrar.");
       router.replace("/login");
