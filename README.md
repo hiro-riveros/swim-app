@@ -1,6 +1,20 @@
 # Swim-App
 
-Prototipo para clubs de natación: agenda de pistas, clases por nivel, asistencia, tiempos y planes de entrenamiento.
+**Las pistas, las clases y el progreso de tu club de natación, en un solo lugar.**
+
+[![Adelanto del video: la agenda de pistas, el aviso cuando dos clases chocan, pasar lista desde el teléfono y la nueva marca de un nadador](capturas/video/adelanto.gif)](capturas/video/swim-app-recorrido.mp4)
+
+**[▶ Ver el video completo](capturas/video/swim-app-recorrido.mp4)** (2 minutos, sin sonido)
+
+- **Administración:** ve cada pista hora por hora y crea las clases. Si una choca con otra, la app dice con cuál y cuándo,
+  y no guarda nada.
+- **Entrenadores:** pasan lista desde el teléfono, con los metros que tocan según el plan de cada nadador, y anotan
+  tiempos.
+- **Nadadores:** ven sus marcas, los metros de cada semana, lo que les falta para subir de nivel y sus próximas clases.
+
+Es un prototipo. El club, las personas y las marcas del video y de las [capturas](capturas/README.md) son inventados.
+
+## Cómo está hecho
 
 ```
 backend/    API en Go y PostgreSQL
@@ -58,8 +72,8 @@ sirve el propio servidor.
 | `frontend/` | `npm run test:e2e` | Recarga la demo y recorre con Chrome la app de Docker |
 | `frontend/` | `npm run typecheck`, `npm run lint` | Tipos y estilo de la web |
 | `frontend/` | `npm run api:types` | Regenera los tipos tras cambiar la API en Go. `typecheck` también lo hace |
-| `frontend/` | `npm run capturas` | Fotografía las pantallas con la demo en `capturas/`, por fase (fuera de git) |
-| `frontend/` | `npm run video` | Graba el recorrido de venta en `capturas/video/` (fuera de git). Necesita ffmpeg y vuelve a cargar la demo al terminar |
+| `frontend/` | `npm run capturas` | Fotografía las pantallas con la demo en `capturas/`, por fase |
+| `frontend/` | `npm run video` | Graba en `capturas/video/` el video y el adelanto de esta página. Necesita ffmpeg y vuelve a cargar la demo al terminar |
 
 Para probar la imagen de Docker en vez del código actual: `API_URL=http://localhost:8090 npm test`.
 

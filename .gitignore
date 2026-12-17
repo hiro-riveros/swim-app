@@ -12,9 +12,6 @@ test-results/
 playwright-report/
 coverage/
 
-# Capturas de pantalla (npm run capturas)
-/capturas/
-
 # Secretos y ajustes de cada equipo
 .secrets/
 .env*

@@ -1,4 +1,5 @@
-// Graba el recorrido de la app en capturas/video/, con un club inventado y lleno de clases.
+// Graba el recorrido de la app en capturas/video/, con un club inventado y lleno de clases,
+// y saca de él el adelanto animado del README.
 // Necesita la app de `docker compose up` y ffmpeg. Cambia el club de demostración
 // mientras graba y al terminar lo deja como lo crea `npm run seed`.
 import { execFileSync } from "node:child_process";
@@ -10,6 +11,14 @@ import { type Browser, chromium, type FrameLocator, type Locator, type Page } fr
 const baseURL = "http://localhost:8090";
 const OUT = "../capturas/video";
 const FPS = 30;
+/** Trozos del adelanto: escena, segundo en que empieza y cuánto dura. Si cambia el guion, hay que ajustarlos. */
+const PREVIEW: [string, number, number][] = [
+  ["administracion", 1.1, 5.2],
+  ["administracion", 27.4, 5.1],
+  ["administracion", 40.7, 3],
+  ["entrenadora", 4.8, 5.7],
+  ["nadador", 2, 3.6],
+];
 const password = readFileSync("../.secrets/demo_password", "utf8").trim();
 const stageHtml = readFileSync(new URL("escenario.html", import.meta.url), "utf8");
 /** `npm run video -- cierre portada` graba solo esas escenas, para probar. */
@@ -522,6 +531,15 @@ const list = join(work, "clips.txt");
 writeFileSync(list, clips.map((c) => `file '${c}'`).join("\n"));
 mkdirSync(OUT, { recursive: true });
 const file = `${OUT}/${only.length ? `prueba-${only.join("-")}` : "swim-app-recorrido"}.mp4`;
-// yuv420p y faststart: se ve en cualquier teléfono y empieza antes de bajar entero.
-ffmpeg("-f", "concat", "-safe", "0", "-i", list, "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-tune", "animation", ...BT709, "-movflags", "+faststart", file);
+// yuv420p y faststart: se ve en cualquier teléfono y empieza antes de bajar entero. Con crf 23
+// pesa menos de 10 MB, el máximo que GitHub acepta en un video adjunto con una cuenta gratuita.
+ffmpeg("-f", "concat", "-safe", "0", "-i", list, "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-tune", "animation", ...BT709, "-movflags", "+faststart", file);
 console.log(file);
+
+if (!only.length) {
+  const inputs = PREVIEW.flatMap(([name, from, seconds]) => ["-ss", String(from), "-t", String(seconds), "-i", join(work, `${name}.mkv`)]);
+  const joined = `${PREVIEW.map((_, i) => `[${i}]`).join("")}concat=n=${PREVIEW.length}`;
+  const colors = "split[a][b];[a]palettegen=max_colors=200[p];[b][p]paletteuse=dither=none:diff_mode=rectangle";
+  ffmpeg(...inputs, "-filter_complex", `${joined},fps=12,scale=960:-1:flags=lanczos,${colors}`, `${OUT}/adelanto.gif`);
+  console.log(`${OUT}/adelanto.gif`);
+}
